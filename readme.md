@@ -15,7 +15,30 @@
 
 - Trình duyệt đăng nhập tại `/login.html` bằng tài khoản trong `tk` / `mk`; phiên đăng nhập tồn tại 12 giờ trong cookie HttpOnly.
 - Ứng dụng gọi API gửi khóa qua header `X-API-Key` (giá trị trong `api_key`).
+- Web backend/server-to-server có thể dùng header `X-Web-API-Key` (giá trị trong `api_key_web`). Không nhúng khóa này vào HTML hoặc JavaScript chạy trên trình duyệt.
 - Không truyền khóa qua URL hoặc query string.
 - Server giới hạn 120 request/phút/IP và khóa IP 15 phút sau 10 lần xác thực sai.
 - Cần đặt web sau HTTPS/reverse proxy; không công khai Basic Auth qua HTTP.
+
+## Chạy ứng dụng
+
+Phải chạy bằng Node.js để các endpoint `/api/*` và đăng nhập hoạt động:
+
+```powershell
+node server.js
+```
+
+Sau đó mở `http://localhost:3000`. Không mở trực tiếp file HTML và không dùng Live Server/static hosting; các cách đó sẽ trả HTTP 405 cho `POST /api/login`.
+
+## PostgreSQL / Neon
+
+Ứng dụng đọc chuỗi kết nối từ `DATABASE_URL` trong `.env` và tự tạo schema khi khởi động:
+
+- `app_users`: tài khoản đăng nhập (mật khẩu được băm bằng scrypt).
+- `app_sessions`: phiên đăng nhập, chỉ lưu SHA-256 của session token.
+- `drive_folders`: metadata thư mục Google Drive.
+- `drive_images`: metadata ảnh và trạng thái xóa.
+- `audit_logs`: lịch sử đăng nhập, tạo thư mục, upload và xóa ảnh.
+
+Nội dung ảnh vẫn được lưu trên Google Drive; PostgreSQL chỉ lưu thông tin quản lý.
 

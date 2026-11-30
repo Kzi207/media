@@ -5,13 +5,23 @@ const express = require("express");
 const multer = require("multer");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { Pool } = require("pg");
 const { google } = require("googleapis");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
+google.options({ timeout: 20000 });
+
 const app = express();
+const pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 20000
+});
 
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "0.0.0.0";
 
 const PARENT_ID =
     process.env.GOOGLE_FOLDER_ID ||
@@ -48,9 +58,11 @@ for (const key of [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_REFRESH_TOKEN",
+    "DATABASE_URL",
     "tk",
     "mk",
-    "api_key"
+    "api_key",
+    "api_key_web"
 ]) {
     if (!process.env[key]) {
         throw new Error(`Thiếu ${key}`);
@@ -86,6 +98,78 @@ const AUTH_FAILURE_LIMIT = 10;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const sessions = new Map();
 
+function sessionHash(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function passwordHash(password, salt) {
+    return crypto.scryptSync(String(password), salt, 64).toString("hex");
+}
+
+async function initializeDatabase() {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS app_users (
+            id BIGSERIAL PRIMARY KEY,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            password_salt TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS app_sessions (
+            token_hash TEXT PRIMARY KEY,
+            user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+            expires_at TIMESTAMPTZ NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS drive_folders (
+            drive_id TEXT PRIMARY KEY,
+            path TEXT UNIQUE NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE TABLE IF NOT EXISTS drive_images (
+            drive_id TEXT PRIMARY KEY,
+            folder_path TEXT NOT NULL,
+            file_name TEXT NOT NULL,
+            mime_type TEXT,
+            size_bytes BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            deleted_at TIMESTAMPTZ
+        );
+        CREATE TABLE IF NOT EXISTS audit_logs (
+            id BIGSERIAL PRIMARY KEY,
+            action TEXT NOT NULL,
+            target_id TEXT,
+            details JSONB NOT NULL DEFAULT '{}'::jsonb,
+            ip_address TEXT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        DELETE FROM app_sessions WHERE expires_at <= NOW();
+    `);
+
+    const salt = crypto.randomBytes(16).toString("hex");
+    const hash = passwordHash(process.env.mk, salt);
+    await pool.query(`
+        INSERT INTO app_users (username, password_hash, password_salt)
+        VALUES ($1, $2, $3)
+        ON CONFLICT (username) DO UPDATE SET
+            password_hash = EXCLUDED.password_hash,
+            password_salt = EXCLUDED.password_salt,
+            updated_at = NOW()
+    `, [process.env.tk, hash, salt]);
+}
+
+async function audit(req, action, targetId, details = {}) {
+    try {
+        await pool.query(
+            "INSERT INTO audit_logs (action, target_id, details, ip_address) VALUES ($1, $2, $3, $4)",
+            [action, targetId || null, details, clientIp(req)]
+        );
+    } catch (error) {
+        console.error("Không thể ghi audit log:", error.message);
+    }
+}
+
 function sameSecret(actual, expected) {
     const left = Buffer.from(String(actual || ""));
     const right = Buffer.from(String(expected || ""));
@@ -117,19 +201,27 @@ function cookies(req) {
     );
 }
 
-function validSession(req) {
+async function validSession(req) {
     const token = cookies(req).drive_session;
     if (!token) return false;
     const session = sessions.get(token);
-    if (!session || session.expiresAt <= Date.now()) {
+    if (session && session.expiresAt > Date.now()) return true;
+    if (session) {
         sessions.delete(token);
-        return false;
     }
+
+    const { rows } = await pool.query(
+        "SELECT expires_at FROM app_sessions WHERE token_hash = $1 AND expires_at > NOW()",
+        [sessionHash(token)]
+    );
+    if (!rows[0]) return false;
+    sessions.set(token, { expiresAt: new Date(rows[0].expires_at).getTime() });
     return true;
 }
 
-function authenticated(req) {
-    if (validSession(req)) return true;
+async function authenticated(req) {
+    if (await validSession(req)) return true;
+    if (sameSecret(req.get("x-web-api-key"), process.env.api_key_web)) return true;
     if (sameSecret(req.get("x-api-key"), process.env.api_key)) return true;
 
     const header = req.get("authorization") || "";
@@ -150,7 +242,7 @@ app.use(express.json({
     limit: "64kb"
 }));
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -182,7 +274,7 @@ app.use((req, res, next) => {
         return next();
     }
 
-    if (!authenticated(req)) {
+    if (!await authenticated(req)) {
         if (req.method === "GET" && String(req.get("accept") || "").includes("text/html")) {
             return res.redirect(302, "/login.html");
         }
@@ -193,27 +285,43 @@ app.use((req, res, next) => {
     next();
 });
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", async (req, res) => {
     const ip = clientIp(req);
-    const usernameOk = sameSecret(req.body?.username, process.env.tk);
-    const passwordOk = sameSecret(req.body?.password, process.env.mk);
+    const { rows } = await pool.query(
+        "SELECT id, password_hash, password_salt FROM app_users WHERE username = $1",
+        [String(req.body?.username || "")]
+    );
+    const user = rows[0];
+    const suppliedHash = user
+        ? passwordHash(req.body?.password || "", user.password_salt)
+        : passwordHash(req.body?.password || "", "00000000000000000000000000000000");
+    const passwordOk = Boolean(user) && sameSecret(suppliedHash, user.password_hash);
 
-    if (!usernameOk || !passwordOk) {
+    if (!passwordOk) {
         consume(failedAuth, ip, AUTH_WINDOW_MS);
         return res.status(401).json({ success: false, error: "Sai tài khoản hoặc mật khẩu." });
     }
 
     failedAuth.delete(ip);
     const token = crypto.randomBytes(32).toString("base64url");
-    sessions.set(token, { expiresAt: Date.now() + SESSION_TTL_MS });
+    const expiresAt = Date.now() + SESSION_TTL_MS;
+    await pool.query(
+        "INSERT INTO app_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
+        [sessionHash(token), user.id, new Date(expiresAt)]
+    );
+    sessions.set(token, { expiresAt });
+    await audit(req, "login", String(user.id));
     const secure = req.secure || BASE_URL.startsWith("https://");
     res.setHeader("Set-Cookie", `drive_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}${secure ? "; Secure" : ""}`);
     res.json({ success: true });
 });
 
-app.post("/api/logout", (req, res) => {
+app.post("/api/logout", async (req, res) => {
     const token = cookies(req).drive_session;
-    if (token) sessions.delete(token);
+    if (token) {
+        sessions.delete(token);
+        await pool.query("DELETE FROM app_sessions WHERE token_hash = $1", [sessionHash(token)]);
+    }
     res.setHeader("Set-Cookie", "drive_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
     res.json({ success: true });
 });
@@ -762,6 +870,14 @@ app.post("/api/folders", async (req, res) => {
 
     const id = await resolveFolder(parts, true);
 
+    const folderPath = parts.join("/");
+    await pool.query(
+        `INSERT INTO drive_folders (drive_id, path) VALUES ($1, $2)
+         ON CONFLICT (drive_id) DO UPDATE SET path = EXCLUDED.path`,
+        [id, folderPath]
+    );
+    await audit(req, "folder.create", id, { path: folderPath });
+
     res.json({
 
         success: true,
@@ -770,7 +886,7 @@ app.post("/api/folders", async (req, res) => {
 
         folderId: id,
 
-        folder: parts.join("/"),
+        folder: folderPath,
 
         path: "/" + parts.join("/")
     });
@@ -913,6 +1029,20 @@ app.post(
             }
         );
 
+        const folderPath = parts.join("/");
+        await pool.query(
+            `INSERT INTO drive_images (drive_id, folder_path, file_name, mime_type, size_bytes)
+             VALUES ($1, $2, $3, $4, $5)
+             ON CONFLICT (drive_id) DO UPDATE SET
+                folder_path = EXCLUDED.folder_path,
+                file_name = EXCLUDED.file_name,
+                mime_type = EXCLUDED.mime_type,
+                size_bytes = EXCLUDED.size_bytes,
+                deleted_at = NULL`,
+            [file.id, folderPath, file.name, file.mimeType, file.size || null]
+        );
+        await audit(req, "image.upload", file.id, { folder: folderPath, fileName: file.name });
+
         res.status(201).json({
 
             success: true,
@@ -1027,6 +1157,12 @@ app.delete("/api/images/:id", async (req, res) => {
             trashed: true
         }
     });
+
+    await pool.query(
+        "UPDATE drive_images SET deleted_at = NOW() WHERE drive_id = $1",
+        [file.id]
+    );
+    await audit(req, "image.delete", file.id, { fileName: file.name });
 
     res.json({
 
@@ -1190,7 +1326,17 @@ app.use((err, req, res, next) => {
 
 async function start() {
 
+    console.log("Đang kết nối PostgreSQL...");
+
+    await initializeDatabase();
+
+    console.log("PostgreSQL: Connected");
+
+    console.log("Đang xác thực Google OAuth...");
+
     await auth.getAccessToken();
+
+    console.log("Đã xác thực OAuth. Đang kiểm tra thư mục Google Drive...");
 
     const { data } = await drive.files.get({
 
@@ -1220,7 +1366,9 @@ async function start() {
         true
     );
 
-    app.listen(PORT, "127.0.0.1", () => {
+    console.log("Đã kiểm tra Google Drive. Đang mở máy chủ web...");
+
+    app.listen(PORT, HOST, () => {
 
         console.log("==============================");
 
@@ -1235,6 +1383,8 @@ async function start() {
         console.log("Folder ID:", rootId);
 
         console.log("Website:", BASE_URL);
+
+        console.log("Listen:", `${HOST}:${PORT}`);
 
         console.log("API:", BASE_URL + "/api");
 

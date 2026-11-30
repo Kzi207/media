@@ -1,349 +1,1189 @@
-
 <!DOCTYPE html>
 <html lang="vi">
-
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1">
-
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Google Drive Storage</title>
-
     <style>
-
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
         :root {
-            --primary: #2563eb;
-            --danger: #dc2626;
-            --success: #16a34a;
-            --border: #e2e8f0;
+            --bg: #f1f5f9;
+            --surface: #ffffff;
+            --surface-2: #f8fafc;
+            --text: #0f172a;
+            --text-soft: #334155;
             --muted: #64748b;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --primary-soft: #eff6ff;
+            --primary-ring: rgba(37, 99, 235, 0.18);
+            --success: #16a34a;
+            --success-soft: #dcfce7;
+            --success-text: #15803d;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --danger-soft: #fee2e2;
+            --danger-text: #b91c1c;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+            --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --code-bg: #0f172a;
+            --code-text: #e2e8f0;
         }
 
-        body {
-            font-family: Arial, sans-serif;
+        [data-theme="dark"] {
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-2: #1e293b;
+            --text: #f1f5f9;
+            --text-soft: #cbd5e1;
+            --muted: #94a3b8;
+            --border: #1e293b;
+            --border-strong: #334155;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --primary-soft: rgba(59, 130, 246, 0.14);
+            --primary-ring: rgba(59, 130, 246, 0.25);
+            --success: #22c55e;
+            --success-soft: rgba(34, 197, 94, 0.15);
+            --success-text: #4ade80;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --danger-soft: rgba(239, 68, 68, 0.15);
+            --danger-text: #f87171;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
+            --code-bg: #020617;
+            --code-text: #e2e8f0;
+        }
+
+        html, body {
             margin: 0;
-            padding: 25px 15px;
-            background: #f1f5f9;
-            color: #1e293b;
+            padding: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.5;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: auto;
+        a {
+            color: inherit;
         }
 
-        .card {
-            background: white;
-            padding: 24px;
-            border-radius: 14px;
-            margin-bottom: 20px;
-            box-shadow: 0 3px 15px #00000008;
+        button, input, select {
+            font-family: inherit;
         }
 
-        h1, h2, h3 {
-            margin-top: 0;
+        /* Top Navigation */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: color-mix(in srgb, var(--surface) 88%, transparent);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
         }
 
-        .muted {
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .header {
+        .topbar-inner {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 12px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 16px;
             flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
             gap: 12px;
         }
 
-        .header h1,
-        .header h2 {
-            margin-bottom: 5px;
-        }
-
-        .badge {
-            background: #f1f5f9;
-            padding: 8px 14px;
-            border-radius: 20px;
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        .connected {
-            background: #dcfce7;
-            color: #15803d;
-        }
-
-        .disconnected {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
-        .stats {
+        .brand-logo {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #fff;
             display: grid;
-            grid-template-columns:
-                repeat(3, minmax(0, 1fr));
-            gap: 15px;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
         }
 
-        .stat {
-            border: 1px solid var(--border);
-            padding: 20px;
-            border-radius: 12px;
-            overflow-wrap: anywhere;
+        .brand-logo svg {
+            width: 21px;
+            height: 21px;
         }
 
-        .stat span {
-            display: block;
+        .brand-title {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            margin: 0;
+        }
+
+        .brand-sub {
+            font-size: 12px;
             color: var(--muted);
-            margin-bottom: 12px;
-            font-size: 14px;
         }
 
-        .stat strong {
-            font-size: 23px;
+        .nav-tabs {
+            display: inline-flex;
+            padding: 4px;
+            border-radius: 11px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            gap: 4px;
         }
 
-        .upload-area {
-            display: block;
-            border: 2px dashed #94a3b8;
-            border-radius: 12px;
-            padding: 35px 15px;
-            text-align: center;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        .upload-area:hover,
-        .upload-area.dragging {
-            border-color: var(--primary);
-            background: #eff6ff;
-        }
-
-        .upload-icon {
-            font-size: 40px;
-            margin-bottom: 15px;
-        }
-
-        input[type="file"] {
-            display: none;
-        }
-
-        #preview {
-            display: none;
-            max-width: 100%;
-            max-height: 300px;
-            margin: 20px auto;
-            border-radius: 10px;
-            object-fit: contain;
-        }
-
-        button,
-        .btn {
-            display: inline-block;
+        .nav-tab {
             border: none;
-            padding: 11px 16px;
+            background: transparent;
+            color: var(--muted);
+            padding: 7px 14px;
             border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
             cursor: pointer;
-            background: var(--primary);
-            color: white;
-            font-size: 14px;
-            text-align: center;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .nav-tab svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .nav-tab:hover {
+            color: var(--text);
+        }
+
+        .nav-tab.active {
+            background: var(--surface);
+            color: var(--primary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .status-pill.connected {
+            background: var(--success-soft);
+            border-color: transparent;
+            color: var(--success-text);
+        }
+
+        .status-pill.disconnected {
+            background: var(--danger-soft);
+            border-color: transparent;
+            color: var(--danger-text);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            border: 1px solid transparent;
+            border-radius: var(--radius-sm);
+            padding: 9px 14px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
             text-decoration: none;
+            background: var(--primary);
+            color: #ffffff;
+            transition: background-color 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
         }
 
-        button:hover,
-        .btn:hover {
-            filter: brightness(0.93);
+        .btn svg {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
         }
 
-        button:disabled {
-            background: #94a3b8;
+        .btn:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            opacity: 0.55;
             cursor: not-allowed;
         }
 
         .btn-secondary {
-            background: #e2e8f0;
-            color: #334155;
+            background: var(--surface-2);
+            color: var(--text-soft);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--text-soft);
+            border-color: transparent;
+            padding: 8px;
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            background: var(--surface-2);
+            color: var(--text);
         }
 
         .btn-danger {
             background: var(--danger);
-            color: white;
+            color: #ffffff;
         }
 
-        .btn-success {
-            background: var(--success);
-            color: white;
+        .btn-danger:hover:not(:disabled) {
+            background: var(--danger-hover);
         }
 
-        #uploadBtn {
-            width: 100%;
-            margin-top: 20px;
-            padding: 14px;
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 12.5px;
+            border-radius: 8px;
         }
 
-        .toolbar {
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text-soft);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Main Container */
+        .container {
+            max-width: 1360px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        /* Stats Strip */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px 20px;
+            box-shadow: var(--shadow-sm);
             display: flex;
-            gap: 10px;
-            margin: 20px 0;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
         }
 
-        #searchInput {
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .stat-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .stat-body {
+            min-width: 0;
+        }
+
+        .stat-label {
+            font-size: 12.5px;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 21px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 2px;
+        }
+
+        /* Workspace 2-Column Layout */
+        .workspace {
+            display: grid;
+            grid-template-columns: 360px minmax(0, 1fr);
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 22px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .sidebar-panel {
+            position: sticky;
+            top: 84px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title svg {
+            width: 18px;
+            height: 18px;
+            color: var(--primary);
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        /* Form Inputs */
+        .field-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 7px;
+            color: var(--text-soft);
+        }
+
+        .input {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 14px;
+            transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+        }
+
+        .input:focus {
+            outline: none;
+            background: var(--surface);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-ring);
+        }
+
+        .folder-input-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .folder-input-group .input {
             flex: 1;
             min-width: 0;
-            padding: 12px;
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            font-size: 15px;
         }
 
-        .field { margin: 18px 0; }
-        .field label { display: block; margin-bottom: 8px; font-weight: bold; }
-        .field input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: white; color: #1e293b; font-size: 15px; }
-        .folder-row { display: flex; gap: 10px; }
-        .folder-row input { flex: 1; min-width: 0; }
-        .header-actions { display: flex; align-items: center; gap: 10px; }
-        .api-docs { line-height: 1.65; }
-        .api-docs table { width: 100%; border-collapse: collapse; margin: 14px 0 24px; }
-        .api-docs th, .api-docs td { padding: 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
-        .api-docs code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; }
-        .api-docs pre { overflow-x: auto; padding: 16px; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 13px; line-height: 1.6; }
-        .api-docs pre code { padding: 0; background: transparent; }
+        .helper-text {
+            margin: 7px 0 0;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.45;
+        }
 
-        .gallery {
+        /* Dropzone */
+        .dropzone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed var(--border-strong);
+            border-radius: 14px;
+            padding: 28px 16px;
+            text-align: center;
+            cursor: pointer;
+            background: var(--surface-2);
+            transition: border-color 0.15s, background-color 0.15s;
+            margin-top: 16px;
+        }
+
+        .dropzone:hover,
+        .dropzone.dragging {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .dropzone input[type="file"] {
+            display: none;
+        }
+
+        .dropzone-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--primary);
             display: grid;
-            grid-template-columns:
-                repeat(auto-fill, minmax(230px, 1fr));
-            gap: 18px;
+            place-items: center;
+            margin-bottom: 12px;
+        }
+
+        .dropzone-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .dropzone-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        .dropzone-sub {
+            font-size: 12.5px;
+            color: var(--muted);
+        }
+
+        .preview-box {
+            display: none;
+            margin-top: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--surface-2);
+        }
+
+        .preview-box.visible {
+            display: block;
+        }
+
+        .preview-box img {
+            display: block;
+            width: 100%;
+            max-height: 220px;
+            object-fit: contain;
+            background: repeating-conic-gradient(var(--border) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+        }
+
+        .preview-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .preview-name {
+            font-size: 12.5px;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        .progress-wrap {
+            display: none;
+            margin-top: 14px;
+        }
+
+        .progress-wrap.visible {
+            display: block;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 7px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.2s ease;
+        }
+
+        .upload-submit {
+            width: 100%;
+            margin-top: 14px;
+            padding: 11px 16px;
+        }
+
+        /* Breadcrumbs & Subfolders */
+        .breadcrumb-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+
+        .crumb-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 5px 8px;
+            border-radius: 7px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .crumb-btn:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .crumb-btn.current {
+            color: var(--text);
+            background: var(--surface-2);
+        }
+
+        .crumb-sep {
+            color: var(--muted);
+            font-size: 13px;
+            user-select: none;
+        }
+
+        .subfolder-strip {
+            display: none;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .subfolder-strip.visible {
+            display: flex;
+        }
+
+        .folder-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 9px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-soft);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+        }
+
+        .folder-chip svg {
+            width: 15px;
+            height: 15px;
+            color: #f59e0b;
+        }
+
+        .folder-chip:hover {
+            border-color: var(--primary);
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+
+        /* Gallery Toolbar */
+        .gallery-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .search-wrap svg {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .search-wrap input {
+            padding-left: 34px;
+        }
+
+        .sort-select {
+            width: auto;
+            min-width: 155px;
+            cursor: pointer;
+        }
+
+        .view-toggle {
+            display: inline-flex;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            background: var(--surface-2);
+        }
+
+        .view-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 8px 10px;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+        }
+
+        .view-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .view-btn.active {
+            background: var(--surface);
+            color: var(--primary);
+        }
+
+        .gallery-status {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 0 0 16px;
+        }
+
+        /* Gallery Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
         }
 
         .image-card {
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             overflow: hidden;
+            background: var(--surface);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
         }
 
-        .image-card img {
-            display: block;
-            width: 100%;
-            height: 220px;
-            object-fit: contain;
-            background: #f8fafc;
+        .image-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+            border-color: var(--border-strong);
+        }
+
+        .thumb-wrap {
+            position: relative;
+            aspect-ratio: 4 / 3;
+            background: var(--surface-2);
+            overflow: hidden;
             cursor: pointer;
         }
 
-        .image-info {
-            padding: 14px;
+        .thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+
+        .image-card:hover .thumb-wrap img {
+            transform: scale(1.03);
+        }
+
+        .mime-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            padding: 3px 7px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            background: rgba(15, 23, 42, 0.72);
+            color: #ffffff;
+            backdrop-filter: blur(4px);
+        }
+
+        .image-body {
+            padding: 12px 14px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
         }
 
         .image-name {
-            font-weight: bold;
-            overflow-wrap: anywhere;
-            margin-bottom: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         .image-meta {
+            font-size: 12px;
             color: var(--muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .card-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: auto;
+        }
+
+        .card-action-btn {
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-soft);
+            border-radius: 8px;
+            padding: 7px 0;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+        }
+
+        .card-action-btn svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .card-action-btn:hover {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .card-action-btn.danger:hover {
+            background: var(--danger-soft);
+            border-color: var(--danger);
+            color: var(--danger-text);
+        }
+
+        /* List View */
+        .gallery-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .gallery-list .image-card {
+            flex-direction: row;
+            align-items: center;
+            padding: 8px 12px;
+            gap: 14px;
+        }
+
+        .gallery-list .image-card:hover {
+            transform: none;
+        }
+
+        .gallery-list .thumb-wrap {
+            width: 56px;
+            height: 56px;
+            aspect-ratio: 1;
+            border-radius: 10px;
+            flex-shrink: 0;
+        }
+
+        .gallery-list .mime-badge {
+            display: none;
+        }
+
+        .gallery-list .image-body {
+            padding: 0;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            flex: 1;
+            min-width: 0;
+            gap: 12px;
+        }
+
+        .gallery-list .image-info-col {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .gallery-list .image-meta {
+            justify-content: flex-start;
+            gap: 12px;
+            margin-top: 2px;
+        }
+
+        .gallery-list .card-actions {
+            margin-top: 0;
+            display: flex;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .gallery-list .card-action-btn {
+            width: 34px;
+            height: 34px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            grid-column: 1 / -1;
+            padding: 48px 20px;
+            text-align: center;
+            border: 1px dashed var(--border-strong);
+            border-radius: 14px;
+            color: var(--muted);
+        }
+
+        .empty-state svg {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 10px;
+            opacity: 0.6;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 14px;
+        }
+
+        /* API Docs */
+        .api-docs {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+
+        .api-docs h2 {
+            margin-top: 0;
+            font-size: 20px;
+        }
+
+        .api-docs h3 {
+            margin: 26px 0 10px;
+            font-size: 15.5px;
+        }
+
+        .api-docs table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0 22px;
+            font-size: 13.5px;
+        }
+
+        .api-docs th, .api-docs td {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+
+        .api-docs th {
+            background: var(--surface-2);
+            font-weight: 600;
+        }
+
+        .api-docs code {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-size: 12.5px;
+        }
+
+        .code-block {
+            position: relative;
+            margin: 10px 0 18px;
+        }
+
+        .code-block pre {
+            margin: 0;
+            overflow-x: auto;
+            padding: 16px 52px 16px 16px;
+            border-radius: 12px;
+            background: var(--code-bg);
+            color: var(--code-text);
             font-size: 13px;
             line-height: 1.6;
         }
 
-        .actions {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-            margin-top: 14px;
+        .code-block pre code {
+            background: transparent;
+            border: none;
+            padding: 0;
+            color: inherit;
         }
 
-        .actions button,
-        .actions .btn {
-            padding: 9px 4px;
-            font-size: 13px;
+        .copy-code-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            border-radius: 7px;
+            padding: 5px 9px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
         }
 
-        .progress {
-            display: none;
-            width: 100%;
-            height: 8px;
-            background: #e2e8f0;
-            border-radius: 20px;
-            overflow: hidden;
-            margin-top: 15px;
+        .copy-code-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
         }
 
-        #progressBar {
-            width: 0;
-            height: 100%;
-            background: var(--primary);
-            transition: width 0.2s;
-        }
-
-        .toast {
-            display: none;
-            position: fixed;
-            bottom: 25px;
-            right: 25px;
-            padding: 16px 20px;
-            border-radius: 10px;
-            color: white;
-            max-width: 90vw;
-            overflow-wrap: anywhere;
-            z-index: 200;
-            box-shadow: 0 5px 20px #0003;
-        }
-
+        /* Modals */
         .modal {
             display: none;
             position: fixed;
             inset: 0;
-            background: #000d;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            padding: 20px;
             z-index: 100;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(6px);
+            padding: 20px;
+            align-items: center;
+            justify-content: center;
         }
 
-        .modal img {
-            max-width: 95vw;
-            max-height: 80vh;
+        .modal.open {
+            display: flex;
+        }
+
+        .lightbox {
+            width: 100%;
+            max-width: 1040px;
+            max-height: 92vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            position: relative;
+        }
+
+        .lightbox-stage {
+            position: relative;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .lightbox-stage img {
+            max-width: 100%;
+            max-height: 75vh;
+            border-radius: 12px;
             object-fit: contain;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
         }
 
-        #modalName {
-            color: white;
-            text-align: center;
-            overflow-wrap: anywhere;
-            max-width: 90vw;
-        }
-
-        .close {
+        .lightbox-nav {
             position: absolute;
-            top: 15px;
-            right: 25px;
-            background: transparent;
-            color: white;
-            font-size: 30px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.7);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+        }
+
+        .lightbox-nav:hover {
+            background: rgba(37, 99, 235, 0.9);
+        }
+
+        .lightbox-nav.prev { left: 8px; }
+        .lightbox-nav.next { right: 8px; }
+
+        .lightbox-bar {
+            width: 100%;
+            max-width: 760px;
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 14px;
+            padding: 12px 16px;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .lightbox-title {
+            font-size: 14px;
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .lightbox-meta {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .lightbox-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-close {
+            position: fixed;
+            top: 16px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(15, 23, 42, 0.75);
+            color: #ffffff;
+            font-size: 22px;
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            z-index: 110;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.2);
         }
 
         .dialog {
-            background: white;
-            width: 420px;
-            max-width: 100%;
-            padding: 25px;
-            border-radius: 14px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            width: 100%;
+            max-width: 420px;
+            padding: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .dialog h2 {
+            margin: 0 0 10px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
 
         .dialog p {
-            line-height: 1.5;
+            margin: 0 0 12px;
+            font-size: 14px;
+            color: var(--text-soft);
             overflow-wrap: anywhere;
         }
 
@@ -351,218 +1191,344 @@
             display: flex;
             justify-content: flex-end;
             gap: 10px;
+            margin-top: 20px;
         }
 
-        @media (max-width: 600px) {
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 200;
+            padding: 12px 16px;
+            border-radius: 12px;
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 600;
+            max-width: min(90vw, 400px);
+            overflow-wrap: anywhere;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+        }
 
-            .stats {
+        .toast.visible {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Responsive */
+        @media (max-width: 960px) {
+            .workspace {
                 grid-template-columns: 1fr;
             }
+            .sidebar-panel {
+                position: static;
+            }
+        }
 
-            .card {
+        @media (max-width: 640px) {
+            .topbar-inner {
+                padding: 12px 16px;
+            }
+            .container {
                 padding: 16px;
             }
-
-            .folder-row { flex-direction: column; }
-
-            .gallery {
-                grid-template-columns:
-                    repeat(2, minmax(0, 1fr));
-                gap: 10px;
-            }
-
-            .image-card img {
-                height: 150px;
-            }
-
-            .actions {
+            .stats-grid {
                 grid-template-columns: 1fr;
             }
-
-            .image-info {
-                padding: 10px;
+            .gallery-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .card-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .gallery-list .image-body {
+                flex-direction: column;
+                align-items: flex-start;
             }
         }
-
     </style>
-
 </head>
-
 <body>
 
-<div class="container">
-
-    <!-- TIÊU ĐỀ -->
-
-    <div class="card header">
-
-        <div>
-            <h1>Google Drive Storage</h1>
-
-            <div class="muted">
-                Hệ thống quản lý hình ảnh
+<header class="topbar">
+    <div class="topbar-inner">
+        <div class="brand">
+            <div class="brand-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="brand-title">Google Drive Storage</h1>
+                <div class="brand-sub">Hệ thống quản lý hình ảnh &amp; API</div>
             </div>
         </div>
 
-        <div class="header-actions">
-            <div id="connectionStatus" class="badge">Đang kết nối...</div>
-            <button id="logoutBtn" class="btn-secondary">Đăng xuất</button>
-        </div>
-
-    </div>
-
-    <!-- THỐNG KÊ -->
-
-    <div class="card stats">
-
-        <div class="stat">
-
-            <span>Tổng số ảnh</span>
-
-            <strong id="totalImages">0</strong>
-
-        </div>
-
-        <div class="stat">
-
-            <span>Dung lượng ảnh</span>
-
-            <strong id="totalSize">0 KB</strong>
-
-        </div>
-
-        <div class="stat">
-
-            <span>Thư mục lưu trữ</span>
-
-            <strong id="activeFolder">/</strong>
-
-        </div>
-
-    </div>
-
-    <!-- UPLOAD -->
-
-    <div class="card">
-
-        <h2>Tải ảnh lên</h2>
-
-        <div class="field">
-            <label for="folderInput">Thư mục đích</label>
-            <div class="folder-row">
-                <input id="folderInput"
-                       list="folderOptions"
-                       placeholder="Để trống = thư mục gốc; ví dụ: avatars/2026"
-                       autocomplete="off">
-                <button id="createFolderBtn" type="button">Tạo thư mục</button>
-            </div>
-            <datalist id="folderOptions"></datalist>
-            <p class="muted">Chọn thư mục có sẵn hoặc nhập đường dẫn mới. Thư mục mới sẽ tự động được tạo.</p>
-        </div>
-
-        <label class="upload-area" id="dropArea">
-
-            <div class="upload-icon">☁️</div>
-
-            <h3>Kéo thả hoặc chọn ảnh</h3>
-
-            <p class="muted">
-                JPG, PNG, WEBP - Tối đa 10 MB
-            </p>
-
-            <input
-                type="file"
-                id="fileInput"
-                accept="image/jpeg,image/png,image/webp">
-
-            <span id="fileName">
-                Nhấn để chọn ảnh
-            </span>
-
-        </label>
-
-        <img id="preview" alt="Xem trước ảnh">
-
-        <div class="progress" id="progress">
-
-            <div id="progressBar"></div>
-
-        </div>
-
-        <button id="uploadBtn" disabled>
-            Tải lên Google Drive
-        </button>
-
-    </div>
-
-    <!-- GALLERY -->
-
-    <div class="card">
-
-        <div class="header">
-
-            <h2>Thư viện hình ảnh</h2>
-
-            <button
-                class="btn-secondary"
-                id="refreshBtn">
-                ↻ Làm mới
+        <nav class="nav-tabs" aria-label="Điều hướng chính">
+            <button type="button" class="nav-tab active" data-tab="workspace">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                    <circle cx="9" cy="9" r="2"/>
+                    <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                Thư viện ảnh
             </button>
-
-        </div>
-
-        <div class="toolbar">
-
-            <input
-                id="searchInput"
-                type="search"
-                placeholder="Tìm kiếm tên ảnh...">
-
-            <a href="#api-docs"
-               class="btn btn-secondary">
+            <button type="button" class="nav-tab" data-tab="api-docs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="16 18 22 12 16 6"/>
+                    <polyline points="8 6 2 12 8 18"/>
+                </svg>
                 Tài liệu API
-            </a>
+            </button>
+        </nav>
 
+        <div class="topbar-actions">
+            <div id="connectionStatus" class="status-pill">
+                <span class="status-dot"></span>
+                <span>Đang kết nối...</span>
+            </div>
+            <button type="button" id="themeToggleBtn" class="icon-btn" title="Đổi giao diện sáng/tối" aria-label="Đổi giao diện sáng/tối">
+                <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                </svg>
+            </button>
+            <button type="button" id="logoutBtn" class="btn btn-secondary btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" x2="9" y1="12" y2="12"/>
+                </svg>
+                Đăng xuất
+            </button>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <!-- TAB 1: WORKSPACE -->
+    <section id="tab-workspace" class="tab-panel active">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                        <circle cx="9" cy="9" r="2"/>
+                        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <div class="stat-label">Ảnh trong thư mục</div>
+                    <div class="stat-value" id="totalImages">0</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                        <path d="M3 5V19A9 3 0 0 0 21 19V5"/>
+                        <path d="M3 12A9 3 0 0 0 21 12"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <div class="stat-label">Dung lượng ảnh</div>
+                    <div class="stat-value" id="totalSize">0 B</div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                    </svg>
+                </div>
+                <div class="stat-body">
+                    <div class="stat-label">Thư mục hiện tại</div>
+                    <div class="stat-value" id="activeFolder">/</div>
+                </div>
+            </div>
         </div>
 
-        <p class="muted" id="galleryStatus">
-            Đang tải danh sách ảnh...
-        </p>
+        <div class="workspace">
+            <!-- SIDEBAR: FOLDER & UPLOAD -->
+            <aside class="sidebar-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" x2="12" y1="3" y2="15"/>
+                            </svg>
+                            Tải ảnh lên
+                        </h2>
+                    </div>
 
-        <div class="gallery" id="gallery"></div>
+                    <div>
+                        <label class="field-label" for="folderInput">Thư mục đích</label>
+                        <div class="folder-input-group">
+                            <input id="folderInput" class="input" list="folderOptions" placeholder="Trống = gốc (vd: avatars/2026)" autocomplete="off">
+                            <button id="createFolderBtn" type="button" class="btn btn-secondary btn-sm" title="Tạo thư mục mới">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 10v6"/>
+                                    <path d="M9 13h6"/>
+                                    <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                                </svg>
+                                Tạo
+                            </button>
+                        </div>
+                        <datalist id="folderOptions"></datalist>
+                        <p class="helper-text">Nhập đường dẫn nhiều cấp như <code>avatars/2026</code>. Thư mục mới sẽ tự động được tạo khi tải ảnh.</p>
+                    </div>
 
-    </div>
+                    <label class="dropzone" id="dropArea">
+                        <div class="dropzone-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                                <path d="M12 12v9"/>
+                                <path d="m16 16-4-4-4 4"/>
+                            </svg>
+                        </div>
+                        <div class="dropzone-title">Kéo thả hoặc nhấn để chọn ảnh</div>
+                        <div class="dropzone-sub" id="fileName">JPG, PNG, WEBP · Tối đa 10 MB</div>
+                        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+                    </label>
 
-    <div class="card api-docs" id="api-docs">
-        <h2>Tài liệu kết nối API</h2>
-        <p>Base URL: <code id="baseUrl"></code>. Mọi yêu cầu phải gửi <code>X-API-Key: YOUR_API_KEY</code>. Không đặt API key trong URL.</p>
+                    <div class="preview-box" id="previewBox">
+                        <img id="preview" alt="Xem trước ảnh">
+                        <div class="preview-meta">
+                            <span class="preview-name" id="previewFileName"></span>
+                            <button type="button" id="clearPreviewBtn" class="btn btn-secondary btn-sm">Bỏ chọn</button>
+                        </div>
+                    </div>
 
-        <h3>Danh sách endpoint</h3>
-        <table>
-            <thead><tr><th>Method</th><th>Endpoint</th><th>Mô tả</th></tr></thead>
-            <tbody>
-                <tr><td>GET</td><td><code>/api/health</code></td><td>Kiểm tra kết nối.</td></tr>
-                <tr><td>GET</td><td><code>/api/folders?folder=...</code></td><td>Liệt kê thư mục con.</td></tr>
-                <tr><td>POST</td><td><code>/api/folders</code></td><td>Tạo hoặc lấy thư mục theo đường dẫn.</td></tr>
-                <tr><td>POST</td><td><code>/api/upload</code></td><td>Upload một ảnh vào thư mục đã chọn.</td></tr>
-                <tr><td>GET</td><td><code>/api/gallery?folder=...</code></td><td>Liệt kê ảnh trong thư mục.</td></tr>
-                <tr><td>GET</td><td><code>/api/images/:id</code></td><td>Đọc nội dung ảnh.</td></tr>
-                <tr><td>GET</td><td><code>/api/images/:id/info</code></td><td>Lấy metadata ảnh.</td></tr>
-                <tr><td>GET</td><td><code>/api/download/:id</code></td><td>Tải ảnh xuống.</td></tr>
-                <tr><td>DELETE</td><td><code>/api/images/:id</code></td><td>Chuyển ảnh vào thùng rác.</td></tr>
-            </tbody>
-        </table>
+                    <div class="progress-wrap" id="progress">
+                        <div class="progress-track">
+                            <div class="progress-bar" id="progressBar"></div>
+                        </div>
+                    </div>
 
-        <h3>Upload ảnh vào thư mục</h3>
-        <p>Dùng <code>multipart/form-data</code>: trường file là <code>image</code>, trường thư mục là <code>folder</code>. Có thể dùng đường dẫn nhiều cấp như <code>avatars/2026</code>.</p>
-        <pre><code>curl -X POST "BASE_URL/api/upload" \
+                    <button id="uploadBtn" type="button" class="btn upload-submit" disabled>
+                        Tải lên Google Drive
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN GALLERY -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect width="7" height="7" x="3" y="3" rx="1"/>
+                            <rect width="7" height="7" x="14" y="3" rx="1"/>
+                            <rect width="7" height="7" x="14" y="14" rx="1"/>
+                            <rect width="7" height="7" x="3" y="14" rx="1"/>
+                        </svg>
+                        Thư viện hình ảnh
+                    </h2>
+                    <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                            <path d="M21 3v5h-5"/>
+                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                            <path d="M8 16H3v5"/>
+                        </svg>
+                        Làm mới
+                    </button>
+                </div>
+
+                <nav class="breadcrumb-bar" id="breadcrumbs" aria-label="Đường dẫn thư mục"></nav>
+
+                <div class="subfolder-strip" id="subfolderStrip"></div>
+
+                <div class="gallery-toolbar">
+                    <div class="search-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="8"/>
+                            <path d="m21 21-4.3-4.3"/>
+                        </svg>
+                        <input id="searchInput" class="input" type="search" placeholder="Tìm kiếm tên ảnh...">
+                    </div>
+
+                    <select id="sortSelect" class="input sort-select" aria-label="Sắp xếp ảnh">
+                        <option value="newest">Mới nhất trước</option>
+                        <option value="oldest">Cũ nhất trước</option>
+                        <option value="name">Tên A → Z</option>
+                        <option value="size-desc">Dung lượng giảm dần</option>
+                    </select>
+
+                    <div class="view-toggle" role="group" aria-label="Chế độ hiển thị">
+                        <button type="button" class="view-btn active" id="gridViewBtn" title="Dạng lưới" aria-label="Dạng lưới">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect width="7" height="7" x="3" y="3" rx="1"/>
+                                <rect width="7" height="7" x="14" y="3" rx="1"/>
+                                <rect width="7" height="7" x="14" y="14" rx="1"/>
+                                <rect width="7" height="7" x="3" y="14" rx="1"/>
+                            </svg>
+                        </button>
+                        <button type="button" class="view-btn" id="listViewBtn" title="Dạng danh sách" aria-label="Dạng danh sách">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="8" x2="21" y1="6" y2="6"/>
+                                <line x1="8" x2="21" y1="12" y2="12"/>
+                                <line x1="8" x2="21" y1="18" y2="18"/>
+                                <line x1="3" x2="3.01" y1="6" y2="6"/>
+                                <line x1="3" x2="3.01" y1="12" y2="12"/>
+                                <line x1="3" x2="3.01" y1="18" y2="18"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <p class="gallery-status" id="galleryStatus">Đang tải danh sách ảnh...</p>
+
+                <div class="gallery-grid" id="gallery"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TAB 2: API DOCS -->
+    <section id="tab-api-docs" class="tab-panel">
+        <div class="card api-docs">
+            <h2>Tài liệu kết nối API</h2>
+            <p class="muted">Base URL: <code id="baseUrl"></code>. Ứng dụng API gửi <code>X-API-Key: YOUR_API_KEY</code>; web backend có thể gửi <code>X-Web-API-Key: YOUR_WEB_API_KEY</code>. Không đặt API key trong URL hoặc JavaScript công khai.</p>
+
+            <h3>Danh sách endpoint</h3>
+            <table>
+                <thead><tr><th>Method</th><th>Endpoint</th><th>Mô tả</th></tr></thead>
+                <tbody>
+                    <tr><td><code>GET</code></td><td><code>/api/health</code></td><td>Kiểm tra kết nối Google Drive.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/folders?folder=...</code></td><td>Liệt kê thư mục con.</td></tr>
+                    <tr><td><code>POST</code></td><td><code>/api/folders</code></td><td>Tạo hoặc lấy thư mục theo đường dẫn.</td></tr>
+                    <tr><td><code>POST</code></td><td><code>/api/upload</code></td><td>Upload một ảnh vào thư mục đã chọn.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/gallery?folder=...</code></td><td>Liệt kê ảnh trong thư mục.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/images/:id</code></td><td>Đọc nội dung ảnh theo ID.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/images/:id/info</code></td><td>Lấy metadata ảnh.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/download/:id</code></td><td>Tải ảnh xuống.</td></tr>
+                    <tr><td><code>DELETE</code></td><td><code>/api/images/:id</code></td><td>Chuyển ảnh vào thùng rác.</td></tr>
+                </tbody>
+            </table>
+
+            <h3>Upload ảnh vào thư mục</h3>
+            <p class="muted">Dùng <code>multipart/form-data</code>: trường file là <code>image</code>, trường thư mục là <code>folder</code>. Hỗ trợ đường dẫn nhiều cấp như <code>avatars/2026</code>.</p>
+            <div class="code-block">
+                <button type="button" class="copy-code-btn">Sao chép</button>
+                <pre><code>curl -X POST "BASE_URL/api/upload" \
   -H "X-API-Key: YOUR_API_KEY" \
   -F "folder=avatars/2026" \
   -F "image=@avatar.jpg"</code></pre>
+            </div>
 
-        <h3>Ví dụ JavaScript phía server (Node.js)</h3>
-        <p>Chỉ giữ API key trong biến môi trường của server. Không nhúng khóa vào JavaScript frontend, ứng dụng mobile hoặc kho mã công khai.</p>
-        <pre><code>const form = new FormData();
+            <h3>Ví dụ JavaScript phía server (Node.js)</h3>
+            <p class="muted">Chỉ giữ API key trong biến môi trường của server. Không nhúng khóa vào JavaScript frontend, ứng dụng mobile hoặc kho mã công khai.</p>
+            <div class="code-block">
+                <button type="button" class="copy-code-btn">Sao chép</button>
+                <pre><code>const form = new FormData();
 form.append("folder", "avatars/2026");
 form.append("image", fileInput.files[0]);
 
@@ -572,18 +1538,24 @@ const response = await fetch("BASE_URL/api/upload", {
   body: form
 });
 const result = await response.json();</code></pre>
+            </div>
 
-        <h3>Tạo và xem thư mục</h3>
-        <pre><code>curl -X POST "BASE_URL/api/folders" \
+            <h3>Tạo và xem thư mục</h3>
+            <div class="code-block">
+                <button type="button" class="copy-code-btn">Sao chép</button>
+                <pre><code>curl -X POST "BASE_URL/api/folders" \
   -H "X-API-Key: YOUR_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"folder":"avatars/2026"}'
 
 curl "BASE_URL/api/folders?folder=avatars" \
   -H "X-API-Key: YOUR_API_KEY"</code></pre>
+            </div>
 
-        <h3>Xem ảnh, tải xuống và xóa</h3>
-        <pre><code>curl "BASE_URL/api/gallery?folder=avatars%2F2026" \
+            <h3>Xem ảnh, tải xuống và xóa</h3>
+            <div class="code-block">
+                <button type="button" class="copy-code-btn">Sao chép</button>
+                <pre><code>curl "BASE_URL/api/gallery?folder=avatars%2F2026" \
   -H "X-API-Key: YOUR_API_KEY"
 
 curl "BASE_URL/api/download/FILE_ID" \
@@ -591,9 +1563,12 @@ curl "BASE_URL/api/download/FILE_ID" \
 
 curl -X DELETE "BASE_URL/api/images/FILE_ID" \
   -H "X-API-Key: YOUR_API_KEY"</code></pre>
+            </div>
 
-        <h3>Phản hồi upload thành công</h3>
-        <pre><code>{
+            <h3>Phản hồi upload thành công</h3>
+            <div class="code-block">
+                <button type="button" class="copy-code-btn">Sao chép</button>
+                <pre><code>{
   "success": true,
   "fileId": "GOOGLE_DRIVE_FILE_ID",
   "fileName": "avatar.jpg",
@@ -601,81 +1576,116 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
   "imageUrl": "/api/images/GOOGLE_DRIVE_FILE_ID",
   "downloadUrl": "/api/download/GOOGLE_DRIVE_FILE_ID"
 }</code></pre>
+            </div>
 
-        <p class="muted">Ảnh hỗ trợ JPG, PNG, WEBP; tối đa 10 MB. Thành công trả JSON 2xx. Lỗi thường gặp: 400 dữ liệu sai, 401 sai khóa, 404 không tìm thấy, 409 trùng tên, 413 quá 10 MB, 429 vượt giới hạn.</p>
-    </div>
-
-</div>
-
-<!-- MODAL XEM ẢNH -->
-
-<div class="modal" id="imageModal">
-
-    <button class="close" id="closeImageBtn">
-        &times;
-    </button>
-
-    <img id="modalImage" alt="Ảnh kích thước lớn">
-
-    <p id="modalName"></p>
-
-</div>
-
-<!-- HỘP THOẠI XÁC NHẬN XÓA -->
-
-<div class="modal" id="deleteModal">
-
-    <div class="dialog">
-
-        <h2>Xác nhận xóa ảnh</h2>
-
-        <p>Bạn có chắc chắn muốn xóa ảnh:</p>
-
-        <p>
-            <strong id="deleteFileName"></strong>
-        </p>
-
-        <p class="muted">
-            Ảnh sẽ được chuyển vào thùng rác Google Drive.
-        </p>
-
-        <div class="dialog-actions">
-
-            <button
-                id="cancelDeleteBtn"
-                class="btn-secondary">
-                Hủy
-            </button>
-
-            <button
-                id="confirmDeleteBtn"
-                class="btn-danger">
-                Xóa ảnh
-            </button>
-
+            <p class="muted">Ảnh hỗ trợ JPG, PNG, WEBP; tối đa 10 MB. Thành công trả JSON 2xx. Lỗi thường gặp: 400 dữ liệu sai, 401 sai khóa, 404 không tìm thấy, 409 trùng tên, 413 quá 10 MB, 429 vượt giới hạn.</p>
         </div>
+    </section>
+</main>
 
+<!-- LIGHTBOX MODAL -->
+<div class="modal" id="imageModal" role="dialog" aria-modal="true" aria-label="Xem ảnh kích thước lớn">
+    <button type="button" class="modal-close" id="closeImageBtn" aria-label="Đóng">&times;</button>
+    <div class="lightbox">
+        <div class="lightbox-stage">
+            <button type="button" class="lightbox-nav prev" id="prevImageBtn" aria-label="Ảnh trước">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <img id="modalImage" alt="Ảnh kích thước lớn">
+            <button type="button" class="lightbox-nav next" id="nextImageBtn" aria-label="Ảnh tiếp theo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+        </div>
+        <div class="lightbox-bar">
+            <div>
+                <div class="lightbox-title" id="modalName"></div>
+                <div class="lightbox-meta" id="modalMeta"></div>
+            </div>
+            <div class="lightbox-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="modalCopyBtn">Sao chép link</button>
+                <a class="btn btn-sm" id="modalDownloadBtn" download>Tải về</a>
+                <button type="button" class="btn btn-danger btn-sm" id="modalDeleteBtn">Xóa</button>
+            </div>
+        </div>
     </div>
-
 </div>
 
-<div class="toast" id="toast"
-     role="status"></div>
+<!-- DELETE MODAL -->
+<div class="modal" id="deleteModal" role="dialog" aria-modal="true" aria-label="Xác nhận xóa ảnh">
+    <div class="dialog">
+        <h2>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 6h18"/>
+                <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            </svg>
+            Xác nhận xóa ảnh
+        </h2>
+        <p>Bạn có chắc chắn muốn xóa ảnh <strong id="deleteFileName"></strong>?</p>
+        <p class="muted">Ảnh sẽ được chuyển vào thùng rác Google Drive.</p>
+        <div class="dialog-actions">
+            <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">Hủy</button>
+            <button type="button" id="confirmDeleteBtn" class="btn btn-danger">Xóa ảnh</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-
-    // =====================================
-    // KHAI BÁO BIẾN
-    // =====================================
-
     const $ = id => document.getElementById(id);
 
     const fileInput = $("fileInput");
     const preview = $("preview");
+    const previewBox = $("previewBox");
     const uploadBtn = $("uploadBtn");
     const dropArea = $("dropArea");
     const gallery = $("gallery");
     const folderInput = $("folderInput");
+
+    const MAX_SIZE = 10 * 1024 * 1024;
+    const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+    let selectedFile = null;
+    let previewUrl = null;
+    let allFiles = [];
+    let filteredFiles = [];
+    let deletingFile = null;
+    let activeModalFile = null;
+    let viewMode = localStorage.getItem("drive_view") || "grid";
+
+    let toastTimer;
+    let uploading = false;
+    let deleting = false;
+    let galleryRequest = 0;
+    let folderTimer;
+
+    // Theme
+    function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        localStorage.setItem("drive_theme", theme);
+        const icon = $("themeIcon");
+        if (theme === "dark") {
+            icon.innerHTML = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+        } else {
+            icon.innerHTML = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+        }
+    }
+
+    applyTheme(localStorage.getItem("drive_theme") || "light");
+    $("themeToggleBtn").addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme") || "light";
+        applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // Tabs
+    document.querySelectorAll(".nav-tab").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const target = btn.dataset.tab;
+            document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t === btn));
+            document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + target));
+        });
+    });
 
     async function readJson(response) {
         const text = await response.text();
@@ -689,44 +1699,137 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     }
 
-    const MAX_SIZE = 10 * 1024 * 1024;
+    function showToast(message, success = true) {
+        const toast = $("toast");
+        clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.style.background = success ? "#16a34a" : "#dc2626";
+        toast.classList.add("visible");
+        toastTimer = setTimeout(() => {
+            toast.classList.remove("visible");
+        }, 3800);
+    }
 
-    const ALLOWED_TYPES = [
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-    ];
+    function formatSize(size) {
+        const bytes = Number(size || 0);
+        if (bytes < 1024) return bytes + " B";
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + " KB";
+        if (bytes < 1024 * 1024 * 1024) return (bytes / 1024 / 1024).toFixed(2) + " MB";
+        return (bytes / 1024 / 1024 / 1024).toFixed(2) + " GB";
+    }
 
-    let selectedFile = null;
-    let previewUrl = null;
-    let allFiles = [];
-    let deletingFile = null;
-
-    let toastTimer;
-    let uploading = false;
-    let deleting = false;
-    let galleryRequest = 0;
-    let folderTimer;
+    function shortMime(mime) {
+        if (mime === "image/jpeg") return "JPG";
+        if (mime === "image/png") return "PNG";
+        if (mime === "image/webp") return "WEBP";
+        return "IMG";
+    }
 
     function selectedFolder() {
         return folderInput.value.trim().replace(/^\/+|\/+$/g, "");
     }
 
-    async function loadFolders() {
+    function navigateToFolder(folderPath) {
+        folderInput.value = String(folderPath || "").replace(/^\/+|\/+$/g, "");
+        loadGallery();
+    }
+
+    async function copyLink(text) {
         try {
-            const response = await fetch("/api/folders", { cache: "no-store" });
+            await navigator.clipboard.writeText(text);
+            showToast("Đã sao chép đường dẫn ảnh.");
+        } catch {
+            showToast("Không thể sao chép tự động.", false);
+        }
+    }
+
+    // Connection check
+    async function checkConnection() {
+        const badge = $("connectionStatus");
+        try {
+            const response = await fetch("/api/health", { cache: "no-store" });
+            const data = await readJson(response);
+            if (!response.ok || !data.success) throw new Error("Mất kết nối");
+            badge.className = "status-pill connected";
+            badge.innerHTML = '<span class="status-dot"></span><span>Đã kết nối</span>';
+        } catch {
+            badge.className = "status-pill disconnected";
+            badge.innerHTML = '<span class="status-dot"></span><span>Mất kết nối</span>';
+        }
+    }
+
+    // Folders & Breadcrumbs
+    function renderBreadcrumbs(folder) {
+        const nav = $("breadcrumbs");
+        nav.replaceChildren();
+
+        const parts = folder ? folder.split("/").filter(Boolean) : [];
+
+        const rootBtn = document.createElement("button");
+        rootBtn.type = "button";
+        rootBtn.className = "crumb-btn" + (parts.length === 0 ? " current" : "");
+        rootBtn.textContent = "Thư mục gốc";
+        rootBtn.onclick = () => navigateToFolder("");
+        nav.appendChild(rootBtn);
+
+        let acc = "";
+        parts.forEach((part, idx) => {
+            const sep = document.createElement("span");
+            sep.className = "crumb-sep";
+            sep.textContent = "/";
+            nav.appendChild(sep);
+
+            acc = acc ? acc + "/" + part : part;
+            const target = acc;
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "crumb-btn" + (idx === parts.length - 1 ? " current" : "");
+            btn.textContent = part;
+            btn.onclick = () => navigateToFolder(target);
+            nav.appendChild(btn);
+        });
+    }
+
+    async function loadFolders(currentFolder = "") {
+        try {
+            const query = currentFolder ? "?folder=" + encodeURIComponent(currentFolder) : "";
+            const response = await fetch("/api/folders" + query, { cache: "no-store" });
             const folders = await readJson(response);
             if (!response.ok || !Array.isArray(folders)) return;
 
-            const options = $("folderOptions");
-            options.replaceChildren();
-            for (const folder of folders) {
-                const option = document.createElement("option");
-                option.value = String(folder.path || folder.name || "").replace(/^\/+/, "");
-                options.appendChild(option);
+            // Update datalist
+            if (!currentFolder) {
+                const options = $("folderOptions");
+                options.replaceChildren();
+                for (const folder of folders) {
+                    const option = document.createElement("option");
+                    option.value = String(folder.path || folder.name || "").replace(/^\/+/, "");
+                    options.appendChild(option);
+                }
+            }
+
+            // Render subfolder chips
+            const strip = $("subfolderStrip");
+            strip.replaceChildren();
+            if (folders.length > 0) {
+                strip.classList.add("visible");
+                for (const folder of folders) {
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.className = "folder-chip";
+                    const cleanPath = String(folder.path || folder.name || "").replace(/^\/+/, "");
+                    chip.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>';
+                    const label = document.createElement("span");
+                    label.textContent = folder.name;
+                    chip.appendChild(label);
+                    chip.onclick = () => navigateToFolder(cleanPath);
+                    strip.appendChild(chip);
+                }
+            } else {
+                strip.classList.remove("visible");
             }
         } catch {
-            // Nhập đường dẫn thủ công vẫn hoạt động nếu không tải được gợi ý.
+            $("subfolderStrip").classList.remove("visible");
         }
     }
 
@@ -749,7 +1852,6 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
             const data = await readJson(response);
             if (!response.ok || !data.success) throw new Error(data.error || "Không thể tạo thư mục.");
             showToast("Đã tạo hoặc chọn thư mục: /" + folder);
-            await loadFolders();
             await loadGallery();
         } catch (error) {
             showToast(error.message, false);
@@ -758,429 +1860,160 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     }
 
-    // =====================================
-    // THÔNG BÁO
-    // =====================================
-
-    function showToast(message, success = true) {
-
-        const toast = $("toast");
-
-        clearTimeout(toastTimer);
-
-        toast.textContent = message;
-
-        toast.style.background = success
-            ? "#16a34a"
-            : "#dc2626";
-
-        toast.style.display = "block";
-
-        toastTimer = setTimeout(() => {
-            toast.style.display = "none";
-        }, 4000);
-    }
-
-    // =====================================
-    // ĐỊNH DẠNG DUNG LƯỢNG
-    // =====================================
-
-    function formatSize(size) {
-
-        const bytes = Number(size || 0);
-
-        if (bytes < 1024) {
-            return bytes + " B";
-        }
-
-        if (bytes < 1024 * 1024) {
-
-            return (bytes / 1024)
-                .toFixed(2) + " KB";
-        }
-
-        if (bytes < 1024 * 1024 * 1024) {
-
-            return (bytes / 1024 / 1024)
-                .toFixed(2) + " MB";
-        }
-
-        return (bytes / 1024 / 1024 / 1024)
-            .toFixed(2) + " GB";
-    }
-
-    // =====================================
-    // KIỂM TRA KẾT NỐI
-    // =====================================
-
-    async function checkConnection() {
-
-        const badge = $("connectionStatus");
-
-        try {
-
-            const response = await fetch(
-                "/api/health"
-            );
-
-            const data = await readJson(response);
-
-            if (!response.ok || !data.success) {
-                throw new Error("Mất kết nối");
-            }
-
-            badge.textContent = "● Đã kết nối";
-
-            badge.className = "badge connected";
-
-        } catch (error) {
-
-            badge.textContent = "● Mất kết nối";
-
-            badge.className =
-                "badge disconnected";
-        }
-    }
-
-    // =====================================
-    // XÓA ẢNH XEM TRƯỚC
-    // =====================================
-
+    // Upload selection
     function clearSelection() {
-
-        if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-        }
-
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
-
         selectedFile = null;
-
         fileInput.value = "";
-
         preview.removeAttribute("src");
-
-        preview.style.display = "none";
-
-        $("fileName").textContent =
-            "Nhấn để chọn ảnh";
-
+        previewBox.classList.remove("visible");
+        $("fileName").textContent = "JPG, PNG, WEBP · Tối đa 10 MB";
         uploadBtn.disabled = true;
     }
 
-    // =====================================
-    // CHỌN ẢNH
-    // =====================================
-
     function selectFile(file) {
-
         if (uploading) return;
-
         clearSelection();
-
         if (!file) return;
 
         if (!ALLOWED_TYPES.includes(file.type)) {
-
-            showToast(
-                "Chỉ hỗ trợ JPG, PNG và WEBP",
-                false
-            );
-
+            showToast("Chỉ hỗ trợ JPG, PNG và WEBP", false);
             return;
         }
-
         if (file.size > MAX_SIZE) {
-
-            showToast(
-                "Ảnh vượt quá 10 MB",
-                false
-            );
-
+            showToast("Ảnh vượt quá 10 MB", false);
             return;
         }
 
         selectedFile = file;
-
         previewUrl = URL.createObjectURL(file);
-
         preview.src = previewUrl;
-
-        preview.style.display = "block";
-
-        $("fileName").textContent =
-            file.name + " - " + formatSize(file.size);
-
+        previewBox.classList.add("visible");
+        $("previewFileName").textContent = `${file.name} (${formatSize(file.size)})`;
+        $("fileName").textContent = "Đã chọn 1 ảnh";
         uploadBtn.disabled = false;
     }
 
-    fileInput.addEventListener("change", () => {
-
-        selectFile(fileInput.files[0]);
-    });
-
-    // =====================================
-    // KÉO THẢ ẢNH
-    // =====================================
+    fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
+    $("clearPreviewBtn").addEventListener("click", clearSelection);
 
     dropArea.addEventListener("dragover", event => {
-
         event.preventDefault();
-
         dropArea.classList.add("dragging");
     });
-
-    dropArea.addEventListener("dragleave", () => {
-
-        dropArea.classList.remove("dragging");
-    });
-
+    dropArea.addEventListener("dragleave", () => dropArea.classList.remove("dragging"));
     dropArea.addEventListener("drop", event => {
-
         event.preventDefault();
-
         dropArea.classList.remove("dragging");
-
         selectFile(event.dataTransfer.files[0]);
     });
 
-    // =====================================
-    // TẢI ẢNH LÊN
-    // =====================================
-
     function uploadImage() {
-
         if (!selectedFile || uploading) return;
 
         uploading = true;
-
         uploadBtn.disabled = true;
-
         fileInput.disabled = true;
-
         uploadBtn.textContent = "Đang tải lên...";
-
-        $("progress").style.display = "block";
-
+        $("progress").classList.add("visible");
         $("progressBar").style.width = "0%";
 
         const formData = new FormData();
-
-        formData.append(
-            "image",
-            selectedFile,
-            selectedFile.name
-        );
-
+        formData.append("image", selectedFile, selectedFile.name);
         formData.append("folder", selectedFolder());
 
         const xhr = new XMLHttpRequest();
-
         xhr.open("POST", "/api/upload");
-
         xhr.timeout = 120000;
 
-        // Tiến độ truyền ảnh từ trình duyệt
-        // đến Backend
-
         xhr.upload.onprogress = event => {
-
             if (event.lengthComputable) {
-
-                const percent =
-                    Math.round(
-                        event.loaded / event.total * 100
-                    );
-
-                $("progressBar").style.width =
-                    percent + "%";
-
-                uploadBtn.textContent =
-                    "Đang truyền ảnh: " + percent + "%";
-
-                if (percent === 100) {
-
-                    uploadBtn.textContent =
-                        "Đang lưu vào Google Drive...";
-                }
+                const percent = Math.round((event.loaded / event.total) * 100);
+                $("progressBar").style.width = percent + "%";
+                uploadBtn.textContent = percent === 100 ? "Đang lưu vào Google Drive..." : `Đang truyền ảnh: ${percent}%`;
             }
         };
 
         function finishUpload() {
-
             uploading = false;
-
             fileInput.disabled = false;
-
             uploadBtn.disabled = !selectedFile;
-
-            uploadBtn.textContent =
-                "Tải lên Google Drive";
-
-            $("progress").style.display = "none";
+            uploadBtn.textContent = "Tải lên Google Drive";
+            $("progress").classList.remove("visible");
         }
 
         xhr.onload = async () => {
-
             try {
-
                 if (!xhr.responseText.trim()) {
                     throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${xhr.status}). Hãy kiểm tra server đã chạy.`);
                 }
-
                 const data = JSON.parse(xhr.responseText);
-
-                if (
-                    xhr.status < 200 ||
-                    xhr.status >= 300 ||
-                    !data.success
-                ) {
-
-                    throw new Error(
-                        data.error || "Tải ảnh thất bại"
-                    );
+                if (xhr.status < 200 || xhr.status >= 300 || !data.success) {
+                    throw new Error(data.error || "Tải ảnh thất bại");
                 }
-
-                showToast(
-                    "Tải ảnh thành công: " +
-                    data.fileName
-                );
-
+                showToast("Tải ảnh thành công: " + data.fileName);
                 clearSelection();
-
-                await loadFolders();
                 await loadGallery();
-
             } catch (error) {
-
                 showToast(error.message, false);
-
             } finally {
-
                 finishUpload();
             }
         };
 
         xhr.onerror = () => {
-
-            showToast(
-                "Lỗi kết nối máy chủ",
-                false
-            );
-
+            showToast("Lỗi kết nối máy chủ", false);
             finishUpload();
         };
 
         xhr.ontimeout = () => {
-
-            showToast(
-                "Hết thời gian chờ. Hãy kiểm tra thư viện trước khi tải lại.",
-                false
-            );
-
+            showToast("Hết thời gian chờ. Hãy kiểm tra thư viện trước khi tải lại.", false);
             finishUpload();
-
             loadGallery();
         };
 
         xhr.send(formData);
     }
 
-    uploadBtn.addEventListener(
-        "click",
-        uploadImage
-    );
+    uploadBtn.addEventListener("click", uploadImage);
 
-    // =====================================
-    // TẢI DANH SÁCH ẢNH
-    // =====================================
-
+    // Gallery
     async function loadGallery() {
-
         const requestId = ++galleryRequest;
+        const folder = selectedFolder();
 
-        $("galleryStatus").textContent =
-            "Đang tải danh sách ảnh...";
+        renderBreadcrumbs(folder);
+        loadFolders(folder);
+        $("galleryStatus").textContent = "Đang tải danh sách ảnh...";
 
         try {
-
-            const folder = selectedFolder();
-            const query = folder
-                ? "?folder=" + encodeURIComponent(folder)
-                : "";
-
-            const response = await fetch(
-                "/api/gallery" + query,
-                { cache: "no-store" }
-            );
-
+            const query = folder ? "?folder=" + encodeURIComponent(folder) : "";
+            const response = await fetch("/api/gallery" + query, { cache: "no-store" });
             const data = await readJson(response);
 
-            if (!response.ok) {
-
-                throw new Error(
-                    data.error ||
-                    "Không thể lấy danh sách ảnh"
-                );
-            }
-
-            if (!Array.isArray(data)) {
-
-                throw new Error(
-                    "Dữ liệu ảnh không hợp lệ"
-                );
-            }
-
-            if (requestId !== galleryRequest) {
-                return;
-            }
+            if (!response.ok) throw new Error(data.error || "Không thể lấy danh sách ảnh");
+            if (!Array.isArray(data)) throw new Error("Dữ liệu ảnh không hợp lệ");
+            if (requestId !== galleryRequest) return;
 
             allFiles = data;
-
             $("activeFolder").textContent = folder ? "/" + folder : "/";
-
             updateStats();
-
             renderGallery();
-
         } catch (error) {
-
-            if (requestId !== galleryRequest) {
-                return;
-            }
-
-            $("galleryStatus").textContent =
-                error.message;
-
+            if (requestId !== galleryRequest) return;
+            $("galleryStatus").textContent = error.message;
             showToast(error.message, false);
         }
     }
 
-    // =====================================
-    // THỐNG KÊ
-    // =====================================
-
     function updateStats() {
-
-        $("totalImages").textContent =
-            allFiles.length;
-
-        const total = allFiles.reduce(
-            (sum, file) =>
-                sum + Number(file.size || 0),
-            0
-        );
-
-        $("totalSize").textContent =
-            formatSize(total);
+        $("totalImages").textContent = allFiles.length;
+        const total = allFiles.reduce((sum, file) => sum + Number(file.size || 0), 0);
+        $("totalSize").textContent = formatSize(total);
     }
 
-    // =====================================
-    // HIỂN THỊ ẢNH VÀ TÌM KIẾM
-    // =====================================
-
     function normalizeSearch(text) {
-
         return String(text)
             .toLowerCase()
             .normalize("NFD")
@@ -1188,284 +2021,236 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
             .replace(/đ/g, "d");
     }
 
+    function applyViewMode(mode) {
+        viewMode = mode;
+        localStorage.setItem("drive_view", mode);
+        gallery.className = mode === "list" ? "gallery-list" : "gallery-grid";
+        $("gridViewBtn").classList.toggle("active", mode === "grid");
+        $("listViewBtn").classList.toggle("active", mode === "list");
+    }
+
+    applyViewMode(viewMode);
+    $("gridViewBtn").addEventListener("click", () => applyViewMode("grid"));
+    $("listViewBtn").addEventListener("click", () => applyViewMode("list"));
+
     function renderGallery() {
+        const keyword = normalizeSearch($("searchInput").value.trim());
+        const sortBy = $("sortSelect").value;
 
-        const keyword = normalizeSearch(
-            $("searchInput").value.trim()
-        );
+        filteredFiles = allFiles.filter(file => normalizeSearch(file.name).includes(keyword));
 
-        const files = allFiles.filter(file =>
-
-            normalizeSearch(file.name)
-                .includes(keyword)
-        );
+        filteredFiles.sort((a, b) => {
+            if (sortBy === "oldest") return (a.createdTime || "").localeCompare(b.createdTime || "");
+            if (sortBy === "name") return String(a.name || "").localeCompare(String(b.name || ""), "vi");
+            if (sortBy === "size-desc") return Number(b.size || 0) - Number(a.size || 0);
+            return (b.createdTime || "").localeCompare(a.createdTime || "");
+        });
 
         gallery.replaceChildren();
+        $("galleryStatus").textContent = `Hiển thị ${filteredFiles.length} / ${allFiles.length} ảnh`;
 
-        $("galleryStatus").textContent =
-            `Hiển thị ${files.length}/${allFiles.length} ảnh`;
-
-        if (files.length === 0) {
-
-            const empty = document.createElement("p");
-
-            empty.textContent =
-                "Không có ảnh phù hợp";
-
+        if (filteredFiles.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
+            const p = document.createElement("p");
+            p.textContent = allFiles.length === 0 ? "Thư mục này chưa có ảnh nào." : "Không tìm thấy ảnh phù hợp với từ khóa.";
+            empty.appendChild(p);
             gallery.appendChild(empty);
-
             return;
         }
 
-        files.forEach(file => {
-
+        filteredFiles.forEach(file => {
             const card = document.createElement("div");
-
             card.className = "image-card";
 
             const fileId = encodeURIComponent(file.id);
+            const imageUrl = "/api/images/" + fileId;
+            const downloadUrl = "/api/download/" + fileId;
+            const directLink = file.link || (window.location.origin + imageUrl);
 
-            const imageUrl =
-                "/api/images/" + fileId;
-
-            const downloadUrl =
-                "/api/download/" + fileId;
-
-            // Ảnh
+            const thumbWrap = document.createElement("div");
+            thumbWrap.className = "thumb-wrap";
+            thumbWrap.onclick = () => openImage(file);
 
             const img = document.createElement("img");
-
             img.src = imageUrl;
-
             img.alt = file.name;
-
             img.loading = "lazy";
 
-            img.onclick = () => {
-                openImage(imageUrl, file.name);
-            };
+            const badge = document.createElement("span");
+            badge.className = "mime-badge";
+            badge.textContent = shortMime(file.mimeType);
 
-            // Thông tin ảnh
+            thumbWrap.append(img, badge);
 
-            const info = document.createElement("div");
+            const body = document.createElement("div");
+            body.className = "image-body";
 
-            info.className = "image-info";
+            const infoCol = document.createElement("div");
+            infoCol.className = "image-info-col";
 
             const name = document.createElement("div");
-
             name.className = "image-name";
-
             name.textContent = file.name;
+            name.title = file.name;
 
             const meta = document.createElement("div");
-
             meta.className = "image-meta";
+            const date = file.createdTime ? new Date(file.createdTime).toLocaleDateString("vi-VN") : "";
+            const sizeSpan = document.createElement("span");
+            sizeSpan.textContent = formatSize(file.size);
+            const dateSpan = document.createElement("span");
+            dateSpan.textContent = date;
+            meta.append(sizeSpan, dateSpan);
 
-            const date = file.createdTime
+            infoCol.append(name, meta);
 
-                ? new Date(file.createdTime)
-                    .toLocaleDateString("vi-VN")
+            const actions = document.createElement("div");
+            actions.className = "card-actions";
 
-                : "";
+            const viewBtn = document.createElement("button");
+            viewBtn.type = "button";
+            viewBtn.className = "card-action-btn";
+            viewBtn.title = "Xem ảnh";
+            viewBtn.setAttribute("aria-label", "Xem ảnh");
+            viewBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+            viewBtn.onclick = () => openImage(file);
 
-            meta.textContent =
-                formatSize(file.size) +
-                (date ? " · " + date : "");
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "card-action-btn";
+            copyBtn.title = "Sao chép link";
+            copyBtn.setAttribute("aria-label", "Sao chép link");
+            copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+            copyBtn.onclick = () => copyLink(directLink);
 
-            // Các nút chức năng
-
-            const actions =
-                document.createElement("div");
-
-            actions.className = "actions";
-
-            const viewBtn =
-                document.createElement("button");
-
-            viewBtn.textContent = "Xem";
-
-            viewBtn.onclick = () => {
-                openImage(imageUrl, file.name);
-            };
-
-            const downloadBtn =
-                document.createElement("a");
-
-            downloadBtn.className =
-                "btn btn-success";
-
-            downloadBtn.textContent = "Tải về";
-
+            const downloadBtn = document.createElement("a");
+            downloadBtn.className = "card-action-btn";
+            downloadBtn.title = "Tải về";
+            downloadBtn.setAttribute("aria-label", "Tải về");
             downloadBtn.href = downloadUrl;
-
             downloadBtn.download = file.name;
+            downloadBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>';
 
-            const deleteBtn =
-                document.createElement("button");
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "card-action-btn danger";
+            deleteBtn.title = "Xóa ảnh";
+            deleteBtn.setAttribute("aria-label", "Xóa ảnh");
+            deleteBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+            deleteBtn.onclick = () => openDeleteDialog(file);
 
-            deleteBtn.className = "btn-danger";
-
-            deleteBtn.textContent = "Xóa";
-
-            deleteBtn.onclick = () => {
-                openDeleteDialog(file);
-            };
-
-            actions.append(
-                viewBtn,
-                downloadBtn,
-                deleteBtn
-            );
-
-            info.append(name, meta, actions);
-
-            card.append(img, info);
-
+            actions.append(viewBtn, copyBtn, downloadBtn, deleteBtn);
+            body.append(infoCol, actions);
+            card.append(thumbWrap, body);
             gallery.appendChild(card);
         });
     }
 
-    $("searchInput").addEventListener(
-        "input",
-        renderGallery
-    );
+    $("searchInput").addEventListener("input", renderGallery);
+    $("sortSelect").addEventListener("change", renderGallery);
+    $("refreshBtn").addEventListener("click", loadGallery);
 
-    $("refreshBtn").addEventListener(
-        "click",
-        loadGallery
-    );
+    // Lightbox
+    function openImage(file) {
+        activeModalFile = file;
+        const fileId = encodeURIComponent(file.id);
+        const imageUrl = "/api/images/" + fileId;
+        const downloadUrl = "/api/download/" + fileId;
+        const date = file.createdTime ? new Date(file.createdTime).toLocaleString("vi-VN") : "";
 
-    // =====================================
-    // XEM ẢNH KÍCH THƯỚC LỚN
-    // =====================================
+        $("modalImage").src = imageUrl;
+        $("modalName").textContent = file.name;
+        $("modalMeta").textContent = `${formatSize(file.size)}${date ? " · " + date : ""}`;
+        $("modalDownloadBtn").href = downloadUrl;
+        $("modalDownloadBtn").download = file.name;
+        $("imageModal").classList.add("open");
+    }
 
-    function openImage(url, name) {
-
-        $("modalImage").src = url;
-
-        $("modalName").textContent = name;
-
-        $("imageModal").style.display = "flex";
+    function stepImage(delta) {
+        if (!activeModalFile || filteredFiles.length < 2) return;
+        const idx = filteredFiles.findIndex(f => f.id === activeModalFile.id);
+        if (idx === -1) return;
+        const nextIdx = (idx + delta + filteredFiles.length) % filteredFiles.length;
+        openImage(filteredFiles[nextIdx]);
     }
 
     function closeImage() {
-
-        $("imageModal").style.display = "none";
-
+        activeModalFile = null;
+        $("imageModal").classList.remove("open");
         $("modalImage").removeAttribute("src");
     }
 
     $("closeImageBtn").onclick = closeImage;
-
+    $("prevImageBtn").onclick = () => stepImage(-1);
+    $("nextImageBtn").onclick = () => stepImage(1);
+    $("modalCopyBtn").onclick = () => {
+        if (!activeModalFile) return;
+        const url = activeModalFile.link || (window.location.origin + "/api/images/" + encodeURIComponent(activeModalFile.id));
+        copyLink(url);
+    };
+    $("modalDeleteBtn").onclick = () => {
+        if (!activeModalFile) return;
+        const target = activeModalFile;
+        closeImage();
+        openDeleteDialog(target);
+    };
     $("imageModal").onclick = event => {
-
-        if (event.target === $("imageModal")) {
-            closeImage();
-        }
+        if (event.target === $("imageModal")) closeImage();
     };
 
-    // =====================================
-    // MỞ HỘP THOẠI XÓA ẢNH
-    // =====================================
-
+    // Delete Modal
     function openDeleteDialog(file) {
-
         if (deleting) return;
-
         deletingFile = file;
-
-        $("deleteFileName").textContent =
-            file.name;
-
-        $("deleteModal").style.display = "flex";
+        $("deleteFileName").textContent = file.name;
+        $("deleteModal").classList.add("open");
     }
 
     function closeDeleteDialog() {
-
         if (deleting) return;
-
         deletingFile = null;
-
-        $("deleteModal").style.display = "none";
+        $("deleteModal").classList.remove("open");
     }
 
-    $("cancelDeleteBtn").onclick =
-        closeDeleteDialog;
-
-    // =====================================
-    // XÓA ẢNH GOOGLE DRIVE
-    // =====================================
+    $("cancelDeleteBtn").onclick = closeDeleteDialog;
+    $("deleteModal").onclick = event => {
+        if (event.target === $("deleteModal")) closeDeleteDialog();
+    };
 
     async function deleteImage() {
-
         if (!deletingFile || deleting) return;
-
         const file = deletingFile;
-
         const button = $("confirmDeleteBtn");
 
         deleting = true;
-
         button.disabled = true;
-
         $("cancelDeleteBtn").disabled = true;
-
         button.textContent = "Đang xóa...";
 
         try {
-
-            const response = await fetch(
-
-                "/api/images/" +
-                encodeURIComponent(file.id),
-
-                {
-                    method: "DELETE"
-                }
-            );
-
+            const response = await fetch("/api/images/" + encodeURIComponent(file.id), {
+                method: "DELETE"
+            });
             const data = await readJson(response);
-
             if (!response.ok || !data.success) {
-
-                throw new Error(
-                    data.error || "Không thể xóa ảnh"
-                );
+                throw new Error(data.error || "Không thể xóa ảnh");
             }
 
-            // Cập nhật giao diện ngay
-            // sau khi Drive xác nhận xóa
-
-            allFiles = allFiles.filter(
-                item => item.id !== file.id
-            );
-
+            allFiles = allFiles.filter(item => item.id !== file.id);
             updateStats();
-
             renderGallery();
-
-            $("deleteModal").style.display = "none";
-
+            $("deleteModal").classList.remove("open");
             deletingFile = null;
-
-            showToast(
-                "Đã xóa ảnh: " + file.name
-            );
-
+            showToast("Đã xóa ảnh: " + file.name);
             await loadGallery();
-
         } catch (error) {
-
             showToast(error.message, false);
-
         } finally {
-
             deleting = false;
-
             button.disabled = false;
-
             $("cancelDeleteBtn").disabled = false;
-
             button.textContent = "Xóa ảnh";
         }
     }
@@ -1487,38 +2272,39 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     });
 
-    // =====================================
-    // PHÍM ESC
-    // =====================================
-
     document.addEventListener("keydown", event => {
-
         if (event.key === "Escape") {
-
             closeImage();
-
             closeDeleteDialog();
+        } else if ($("imageModal").classList.contains("open")) {
+            if (event.key === "ArrowLeft") stepImage(-1);
+            if (event.key === "ArrowRight") stepImage(1);
         }
     });
 
-    // =====================================
-    // KHỞI CHẠY
-    // =====================================
-
+    // API Docs setup
     const baseUrl = window.location.origin;
     $("baseUrl").textContent = baseUrl;
     document.querySelectorAll(".api-docs pre code").forEach(block => {
         block.textContent = block.textContent.replaceAll("BASE_URL", baseUrl);
     });
+    document.querySelectorAll(".copy-code-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+            const code = btn.parentElement.querySelector("code")?.textContent || "";
+            try {
+                await navigator.clipboard.writeText(code);
+                const prev = btn.textContent;
+                btn.textContent = "Đã chép!";
+                setTimeout(() => { btn.textContent = prev; }, 1500);
+            } catch {
+                showToast("Không thể sao chép mã.", false);
+            }
+        });
+    });
 
+    // Init
     checkConnection();
-
-    loadFolders();
-
     loadGallery();
-
 </script>
-
 </body>
-
 </html>
