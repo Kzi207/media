@@ -10,7 +10,7 @@ const { google } = require("googleapis");
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
-google.options({ timeout: 20000 });
+google.options({ timeout: 120000 });
 
 const app = express();
 const pool = new Pool({
@@ -164,11 +164,23 @@ function sameSecret(actual, expected) {
     return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
+function isAdminKey(req) {
+    return Boolean(process.env.api_key_admin && sameSecret(req.get("x-api-key"), process.env.api_key_admin));
+}
+
+function isValidApiKey(req) {
+    const key = req.get("x-api-key");
+    if (!key) return false;
+    if (sameSecret(key, process.env.api_key)) return true;
+    if (process.env.api_key_admin && sameSecret(key, process.env.api_key_admin)) return true;
+    return false;
+}
+
 function requirePrimaryApiKey(req, res, next) {
-    if (sameSecret(req.get("x-api-key"), process.env.api_key)) return next();
+    if (isValidApiKey(req)) return next();
     return res.status(401).json({
         success: false,
-        error: "Upload yêu cầu header X-API-Key hợp lệ."
+        error: "Yêu cầu header X-API-Key hợp lệ."
     });
 }
 
@@ -188,7 +200,7 @@ function consume(store, key, windowMs) {
 }
 
 app.use(express.json({
-    limit: "64kb"
+    limit: "10mb"
 }));
 
 app.use((req, res, next) => {
@@ -245,20 +257,27 @@ app.use(async (req, res, next) => {
     res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' http: https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
     const ip = clientIp(req);
-    const rate = consume(rateBuckets, ip, RATE_WINDOW_MS);
-    res.setHeader("RateLimit-Limit", String(RATE_LIMIT));
-    res.setHeader("RateLimit-Remaining", String(Math.max(0, RATE_LIMIT - rate.count)));
-    res.setHeader("RateLimit-Reset", String(Math.ceil(rate.resetAt / 1000)));
-    if (rate.count > RATE_LIMIT) {
-        res.setHeader("Retry-After", String(Math.ceil((rate.resetAt - Date.now()) / 1000)));
-        return res.status(429).json({ success: false, error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." });
+    const isAdmin = isAdminKey(req);
+
+    if (!isAdmin) {
+        const rate = consume(rateBuckets, ip, RATE_WINDOW_MS);
+        res.setHeader("RateLimit-Limit", String(RATE_LIMIT));
+        res.setHeader("RateLimit-Remaining", String(Math.max(0, RATE_LIMIT - rate.count)));
+        res.setHeader("RateLimit-Reset", String(Math.ceil(rate.resetAt / 1000)));
+        if (rate.count > RATE_LIMIT) {
+            res.setHeader("Retry-After", String(Math.ceil((rate.resetAt - Date.now()) / 1000)));
+            return res.status(429).json({ success: false, error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." });
+        }
+    } else {
+        res.setHeader("RateLimit-Limit", "unlimited");
+        res.setHeader("RateLimit-Remaining", "unlimited");
     }
 
     if (["/", "/docs", "/api-docs.html", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path)) {
         return next();
     }
 
-    if (!sameSecret(req.get("x-api-key"), process.env.api_key)) {
+    if (!isValidApiKey(req)) {
         return res.status(401).json({ success: false, error: "Yêu cầu X-API-Key hợp lệ." });
     }
 
@@ -538,10 +557,10 @@ const upload = multer({
     storage: multer.memoryStorage(),
 
     limits: {
-        fileSize: 25 * 1024 * 1024,
-        files: 1,
-        fields: 5,
-        parts: 6
+        fileSize: 1024 * 1024 * 1024, // 1 GB
+        files: 10,
+        fields: 50,
+        parts: 60
     }
 });
 
@@ -1337,7 +1356,7 @@ app.use((err, req, res, next) => {
 
         404: "Không tìm thấy",
 
-        413: "Tệp vượt quá 25 MB",
+        413: "Tệp vượt quá giới hạn cho phép (1 GB)",
 
         429: "Vượt hạn mức API"
     };
