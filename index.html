@@ -1,0 +1,1524 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Google Drive Storage</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --danger: #dc2626;
+            --success: #16a34a;
+            --border: #e2e8f0;
+            --muted: #64748b;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 25px 15px;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: auto;
+        }
+
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 15px #00000008;
+        }
+
+        h1, h2, h3 {
+            margin-top: 0;
+        }
+
+        .muted {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header h1,
+        .header h2 {
+            margin-bottom: 5px;
+        }
+
+        .badge {
+            background: #f1f5f9;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .connected {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .disconnected {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns:
+                repeat(3, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .stat {
+            border: 1px solid var(--border);
+            padding: 20px;
+            border-radius: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .stat span {
+            display: block;
+            color: var(--muted);
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .stat strong {
+            font-size: 23px;
+        }
+
+        .upload-area {
+            display: block;
+            border: 2px dashed #94a3b8;
+            border-radius: 12px;
+            padding: 35px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragging {
+            border-color: var(--primary);
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 40px;
+            margin-bottom: 15px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        #preview {
+            display: none;
+            max-width: 100%;
+            max-height: 300px;
+            margin: 20px auto;
+            border-radius: 10px;
+            object-fit: contain;
+        }
+
+        button,
+        .btn {
+            display: inline-block;
+            border: none;
+            padding: 11px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: var(--primary);
+            color: white;
+            font-size: 14px;
+            text-align: center;
+            text-decoration: none;
+        }
+
+        button:hover,
+        .btn:hover {
+            filter: brightness(0.93);
+        }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        #uploadBtn {
+            width: 100%;
+            margin-top: 20px;
+            padding: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        #searchInput {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        .field { margin: 18px 0; }
+        .field label { display: block; margin-bottom: 8px; font-weight: bold; }
+        .field input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: white; color: #1e293b; font-size: 15px; }
+        .folder-row { display: flex; gap: 10px; }
+        .folder-row input { flex: 1; min-width: 0; }
+        .header-actions { display: flex; align-items: center; gap: 10px; }
+        .api-docs { line-height: 1.65; }
+        .api-docs table { width: 100%; border-collapse: collapse; margin: 14px 0 24px; }
+        .api-docs th, .api-docs td { padding: 10px; border: 1px solid var(--border); text-align: left; vertical-align: top; }
+        .api-docs code { background: #e2e8f0; padding: 2px 5px; border-radius: 4px; }
+        .api-docs pre { overflow-x: auto; padding: 16px; border-radius: 10px; background: #0f172a; color: #e2e8f0; font-size: 13px; line-height: 1.6; }
+        .api-docs pre code { padding: 0; background: transparent; }
+
+        .gallery {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fill, minmax(230px, 1fr));
+            gap: 18px;
+        }
+
+        .image-card {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .image-card img {
+            display: block;
+            width: 100%;
+            height: 220px;
+            object-fit: contain;
+            background: #f8fafc;
+            cursor: pointer;
+        }
+
+        .image-info {
+            padding: 14px;
+        }
+
+        .image-name {
+            font-weight: bold;
+            overflow-wrap: anywhere;
+            margin-bottom: 10px;
+        }
+
+        .image-meta {
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-top: 14px;
+        }
+
+        .actions button,
+        .actions .btn {
+            padding: 9px 4px;
+            font-size: 13px;
+        }
+
+        .progress {
+            display: none;
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        #progressBar {
+            width: 0;
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.2s;
+        }
+
+        .toast {
+            display: none;
+            position: fixed;
+            bottom: 25px;
+            right: 25px;
+            padding: 16px 20px;
+            border-radius: 10px;
+            color: white;
+            max-width: 90vw;
+            overflow-wrap: anywhere;
+            z-index: 200;
+            box-shadow: 0 5px 20px #0003;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000d;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .modal img {
+            max-width: 95vw;
+            max-height: 80vh;
+            object-fit: contain;
+        }
+
+        #modalName {
+            color: white;
+            text-align: center;
+            overflow-wrap: anywhere;
+            max-width: 90vw;
+        }
+
+        .close {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            background: transparent;
+            color: white;
+            font-size: 30px;
+        }
+
+        .dialog {
+            background: white;
+            width: 420px;
+            max-width: 100%;
+            padding: 25px;
+            border-radius: 14px;
+        }
+
+        .dialog p {
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        .dialog-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        @media (max-width: 600px) {
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 16px;
+            }
+
+            .folder-row { flex-direction: column; }
+
+            .gallery {
+                grid-template-columns:
+                    repeat(2, minmax(0, 1fr));
+                gap: 10px;
+            }
+
+            .image-card img {
+                height: 150px;
+            }
+
+            .actions {
+                grid-template-columns: 1fr;
+            }
+
+            .image-info {
+                padding: 10px;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- TIÊU ĐỀ -->
+
+    <div class="card header">
+
+        <div>
+            <h1>Google Drive Storage</h1>
+
+            <div class="muted">
+                Hệ thống quản lý hình ảnh
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <div id="connectionStatus" class="badge">Đang kết nối...</div>
+            <button id="logoutBtn" class="btn-secondary">Đăng xuất</button>
+        </div>
+
+    </div>
+
+    <!-- THỐNG KÊ -->
+
+    <div class="card stats">
+
+        <div class="stat">
+
+            <span>Tổng số ảnh</span>
+
+            <strong id="totalImages">0</strong>
+
+        </div>
+
+        <div class="stat">
+
+            <span>Dung lượng ảnh</span>
+
+            <strong id="totalSize">0 KB</strong>
+
+        </div>
+
+        <div class="stat">
+
+            <span>Thư mục lưu trữ</span>
+
+            <strong id="activeFolder">/</strong>
+
+        </div>
+
+    </div>
+
+    <!-- UPLOAD -->
+
+    <div class="card">
+
+        <h2>Tải ảnh lên</h2>
+
+        <div class="field">
+            <label for="folderInput">Thư mục đích</label>
+            <div class="folder-row">
+                <input id="folderInput"
+                       list="folderOptions"
+                       placeholder="Để trống = thư mục gốc; ví dụ: avatars/2026"
+                       autocomplete="off">
+                <button id="createFolderBtn" type="button">Tạo thư mục</button>
+            </div>
+            <datalist id="folderOptions"></datalist>
+            <p class="muted">Chọn thư mục có sẵn hoặc nhập đường dẫn mới. Thư mục mới sẽ tự động được tạo.</p>
+        </div>
+
+        <label class="upload-area" id="dropArea">
+
+            <div class="upload-icon">☁️</div>
+
+            <h3>Kéo thả hoặc chọn ảnh</h3>
+
+            <p class="muted">
+                JPG, PNG, WEBP - Tối đa 10 MB
+            </p>
+
+            <input
+                type="file"
+                id="fileInput"
+                accept="image/jpeg,image/png,image/webp">
+
+            <span id="fileName">
+                Nhấn để chọn ảnh
+            </span>
+
+        </label>
+
+        <img id="preview" alt="Xem trước ảnh">
+
+        <div class="progress" id="progress">
+
+            <div id="progressBar"></div>
+
+        </div>
+
+        <button id="uploadBtn" disabled>
+            Tải lên Google Drive
+        </button>
+
+    </div>
+
+    <!-- GALLERY -->
+
+    <div class="card">
+
+        <div class="header">
+
+            <h2>Thư viện hình ảnh</h2>
+
+            <button
+                class="btn-secondary"
+                id="refreshBtn">
+                ↻ Làm mới
+            </button>
+
+        </div>
+
+        <div class="toolbar">
+
+            <input
+                id="searchInput"
+                type="search"
+                placeholder="Tìm kiếm tên ảnh...">
+
+            <a href="#api-docs"
+               class="btn btn-secondary">
+                Tài liệu API
+            </a>
+
+        </div>
+
+        <p class="muted" id="galleryStatus">
+            Đang tải danh sách ảnh...
+        </p>
+
+        <div class="gallery" id="gallery"></div>
+
+    </div>
+
+    <div class="card api-docs" id="api-docs">
+        <h2>Tài liệu kết nối API</h2>
+        <p>Base URL: <code id="baseUrl"></code>. Mọi yêu cầu phải gửi <code>X-API-Key: YOUR_API_KEY</code>. Không đặt API key trong URL.</p>
+
+        <h3>Danh sách endpoint</h3>
+        <table>
+            <thead><tr><th>Method</th><th>Endpoint</th><th>Mô tả</th></tr></thead>
+            <tbody>
+                <tr><td>GET</td><td><code>/api/health</code></td><td>Kiểm tra kết nối.</td></tr>
+                <tr><td>GET</td><td><code>/api/folders?folder=...</code></td><td>Liệt kê thư mục con.</td></tr>
+                <tr><td>POST</td><td><code>/api/folders</code></td><td>Tạo hoặc lấy thư mục theo đường dẫn.</td></tr>
+                <tr><td>POST</td><td><code>/api/upload</code></td><td>Upload một ảnh vào thư mục đã chọn.</td></tr>
+                <tr><td>GET</td><td><code>/api/gallery?folder=...</code></td><td>Liệt kê ảnh trong thư mục.</td></tr>
+                <tr><td>GET</td><td><code>/api/images/:id</code></td><td>Đọc nội dung ảnh.</td></tr>
+                <tr><td>GET</td><td><code>/api/images/:id/info</code></td><td>Lấy metadata ảnh.</td></tr>
+                <tr><td>GET</td><td><code>/api/download/:id</code></td><td>Tải ảnh xuống.</td></tr>
+                <tr><td>DELETE</td><td><code>/api/images/:id</code></td><td>Chuyển ảnh vào thùng rác.</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Upload ảnh vào thư mục</h3>
+        <p>Dùng <code>multipart/form-data</code>: trường file là <code>image</code>, trường thư mục là <code>folder</code>. Có thể dùng đường dẫn nhiều cấp như <code>avatars/2026</code>.</p>
+        <pre><code>curl -X POST "BASE_URL/api/upload" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -F "folder=avatars/2026" \
+  -F "image=@avatar.jpg"</code></pre>
+
+        <h3>Ví dụ JavaScript phía server (Node.js)</h3>
+        <p>Chỉ giữ API key trong biến môi trường của server. Không nhúng khóa vào JavaScript frontend, ứng dụng mobile hoặc kho mã công khai.</p>
+        <pre><code>const form = new FormData();
+form.append("folder", "avatars/2026");
+form.append("image", fileInput.files[0]);
+
+const response = await fetch("BASE_URL/api/upload", {
+  method: "POST",
+  headers: { "X-API-Key": process.env.DRIVE_API_KEY },
+  body: form
+});
+const result = await response.json();</code></pre>
+
+        <h3>Tạo và xem thư mục</h3>
+        <pre><code>curl -X POST "BASE_URL/api/folders" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"folder":"avatars/2026"}'
+
+curl "BASE_URL/api/folders?folder=avatars" \
+  -H "X-API-Key: YOUR_API_KEY"</code></pre>
+
+        <h3>Xem ảnh, tải xuống và xóa</h3>
+        <pre><code>curl "BASE_URL/api/gallery?folder=avatars%2F2026" \
+  -H "X-API-Key: YOUR_API_KEY"
+
+curl "BASE_URL/api/download/FILE_ID" \
+  -H "X-API-Key: YOUR_API_KEY" -o image.jpg
+
+curl -X DELETE "BASE_URL/api/images/FILE_ID" \
+  -H "X-API-Key: YOUR_API_KEY"</code></pre>
+
+        <h3>Phản hồi upload thành công</h3>
+        <pre><code>{
+  "success": true,
+  "fileId": "GOOGLE_DRIVE_FILE_ID",
+  "fileName": "avatar.jpg",
+  "folder": "avatars/2026",
+  "imageUrl": "/api/images/GOOGLE_DRIVE_FILE_ID",
+  "downloadUrl": "/api/download/GOOGLE_DRIVE_FILE_ID"
+}</code></pre>
+
+        <p class="muted">Ảnh hỗ trợ JPG, PNG, WEBP; tối đa 10 MB. Thành công trả JSON 2xx. Lỗi thường gặp: 400 dữ liệu sai, 401 sai khóa, 404 không tìm thấy, 409 trùng tên, 413 quá 10 MB, 429 vượt giới hạn.</p>
+    </div>
+
+</div>
+
+<!-- MODAL XEM ẢNH -->
+
+<div class="modal" id="imageModal">
+
+    <button class="close" id="closeImageBtn">
+        &times;
+    </button>
+
+    <img id="modalImage" alt="Ảnh kích thước lớn">
+
+    <p id="modalName"></p>
+
+</div>
+
+<!-- HỘP THOẠI XÁC NHẬN XÓA -->
+
+<div class="modal" id="deleteModal">
+
+    <div class="dialog">
+
+        <h2>Xác nhận xóa ảnh</h2>
+
+        <p>Bạn có chắc chắn muốn xóa ảnh:</p>
+
+        <p>
+            <strong id="deleteFileName"></strong>
+        </p>
+
+        <p class="muted">
+            Ảnh sẽ được chuyển vào thùng rác Google Drive.
+        </p>
+
+        <div class="dialog-actions">
+
+            <button
+                id="cancelDeleteBtn"
+                class="btn-secondary">
+                Hủy
+            </button>
+
+            <button
+                id="confirmDeleteBtn"
+                class="btn-danger">
+                Xóa ảnh
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="toast" id="toast"
+     role="status"></div>
+
+<script>
+
+    // =====================================
+    // KHAI BÁO BIẾN
+    // =====================================
+
+    const $ = id => document.getElementById(id);
+
+    const fileInput = $("fileInput");
+    const preview = $("preview");
+    const uploadBtn = $("uploadBtn");
+    const dropArea = $("dropArea");
+    const gallery = $("gallery");
+    const folderInput = $("folderInput");
+
+    async function readJson(response) {
+        const text = await response.text();
+        if (!text.trim()) {
+            throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${response.status}). Hãy kiểm tra server đã chạy.`);
+        }
+        try {
+            return JSON.parse(text);
+        } catch {
+            throw new Error(`Máy chủ trả về dữ liệu không hợp lệ (HTTP ${response.status}).`);
+        }
+    }
+
+    const MAX_SIZE = 10 * 1024 * 1024;
+
+    const ALLOWED_TYPES = [
+        "image/jpeg",
+        "image/png",
+        "image/webp"
+    ];
+
+    let selectedFile = null;
+    let previewUrl = null;
+    let allFiles = [];
+    let deletingFile = null;
+
+    let toastTimer;
+    let uploading = false;
+    let deleting = false;
+    let galleryRequest = 0;
+    let folderTimer;
+
+    function selectedFolder() {
+        return folderInput.value.trim().replace(/^\/+|\/+$/g, "");
+    }
+
+    async function loadFolders() {
+        try {
+            const response = await fetch("/api/folders", { cache: "no-store" });
+            const folders = await readJson(response);
+            if (!response.ok || !Array.isArray(folders)) return;
+
+            const options = $("folderOptions");
+            options.replaceChildren();
+            for (const folder of folders) {
+                const option = document.createElement("option");
+                option.value = String(folder.path || folder.name || "").replace(/^\/+/, "");
+                options.appendChild(option);
+            }
+        } catch {
+            // Nhập đường dẫn thủ công vẫn hoạt động nếu không tải được gợi ý.
+        }
+    }
+
+    async function createFolder() {
+        const folder = selectedFolder();
+        if (!folder) {
+            showToast("Hãy nhập tên hoặc đường dẫn thư mục.", false);
+            folderInput.focus();
+            return;
+        }
+
+        const button = $("createFolderBtn");
+        button.disabled = true;
+        try {
+            const response = await fetch("/api/folders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ folder })
+            });
+            const data = await readJson(response);
+            if (!response.ok || !data.success) throw new Error(data.error || "Không thể tạo thư mục.");
+            showToast("Đã tạo hoặc chọn thư mục: /" + folder);
+            await loadFolders();
+            await loadGallery();
+        } catch (error) {
+            showToast(error.message, false);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    // =====================================
+    // THÔNG BÁO
+    // =====================================
+
+    function showToast(message, success = true) {
+
+        const toast = $("toast");
+
+        clearTimeout(toastTimer);
+
+        toast.textContent = message;
+
+        toast.style.background = success
+            ? "#16a34a"
+            : "#dc2626";
+
+        toast.style.display = "block";
+
+        toastTimer = setTimeout(() => {
+            toast.style.display = "none";
+        }, 4000);
+    }
+
+    // =====================================
+    // ĐỊNH DẠNG DUNG LƯỢNG
+    // =====================================
+
+    function formatSize(size) {
+
+        const bytes = Number(size || 0);
+
+        if (bytes < 1024) {
+            return bytes + " B";
+        }
+
+        if (bytes < 1024 * 1024) {
+
+            return (bytes / 1024)
+                .toFixed(2) + " KB";
+        }
+
+        if (bytes < 1024 * 1024 * 1024) {
+
+            return (bytes / 1024 / 1024)
+                .toFixed(2) + " MB";
+        }
+
+        return (bytes / 1024 / 1024 / 1024)
+            .toFixed(2) + " GB";
+    }
+
+    // =====================================
+    // KIỂM TRA KẾT NỐI
+    // =====================================
+
+    async function checkConnection() {
+
+        const badge = $("connectionStatus");
+
+        try {
+
+            const response = await fetch(
+                "/api/health"
+            );
+
+            const data = await readJson(response);
+
+            if (!response.ok || !data.success) {
+                throw new Error("Mất kết nối");
+            }
+
+            badge.textContent = "● Đã kết nối";
+
+            badge.className = "badge connected";
+
+        } catch (error) {
+
+            badge.textContent = "● Mất kết nối";
+
+            badge.className =
+                "badge disconnected";
+        }
+    }
+
+    // =====================================
+    // XÓA ẢNH XEM TRƯỚC
+    // =====================================
+
+    function clearSelection() {
+
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+
+        previewUrl = null;
+
+        selectedFile = null;
+
+        fileInput.value = "";
+
+        preview.removeAttribute("src");
+
+        preview.style.display = "none";
+
+        $("fileName").textContent =
+            "Nhấn để chọn ảnh";
+
+        uploadBtn.disabled = true;
+    }
+
+    // =====================================
+    // CHỌN ẢNH
+    // =====================================
+
+    function selectFile(file) {
+
+        if (uploading) return;
+
+        clearSelection();
+
+        if (!file) return;
+
+        if (!ALLOWED_TYPES.includes(file.type)) {
+
+            showToast(
+                "Chỉ hỗ trợ JPG, PNG và WEBP",
+                false
+            );
+
+            return;
+        }
+
+        if (file.size > MAX_SIZE) {
+
+            showToast(
+                "Ảnh vượt quá 10 MB",
+                false
+            );
+
+            return;
+        }
+
+        selectedFile = file;
+
+        previewUrl = URL.createObjectURL(file);
+
+        preview.src = previewUrl;
+
+        preview.style.display = "block";
+
+        $("fileName").textContent =
+            file.name + " - " + formatSize(file.size);
+
+        uploadBtn.disabled = false;
+    }
+
+    fileInput.addEventListener("change", () => {
+
+        selectFile(fileInput.files[0]);
+    });
+
+    // =====================================
+    // KÉO THẢ ẢNH
+    // =====================================
+
+    dropArea.addEventListener("dragover", event => {
+
+        event.preventDefault();
+
+        dropArea.classList.add("dragging");
+    });
+
+    dropArea.addEventListener("dragleave", () => {
+
+        dropArea.classList.remove("dragging");
+    });
+
+    dropArea.addEventListener("drop", event => {
+
+        event.preventDefault();
+
+        dropArea.classList.remove("dragging");
+
+        selectFile(event.dataTransfer.files[0]);
+    });
+
+    // =====================================
+    // TẢI ẢNH LÊN
+    // =====================================
+
+    function uploadImage() {
+
+        if (!selectedFile || uploading) return;
+
+        uploading = true;
+
+        uploadBtn.disabled = true;
+
+        fileInput.disabled = true;
+
+        uploadBtn.textContent = "Đang tải lên...";
+
+        $("progress").style.display = "block";
+
+        $("progressBar").style.width = "0%";
+
+        const formData = new FormData();
+
+        formData.append(
+            "image",
+            selectedFile,
+            selectedFile.name
+        );
+
+        formData.append("folder", selectedFolder());
+
+        const xhr = new XMLHttpRequest();
+
+        xhr.open("POST", "/api/upload");
+
+        xhr.timeout = 120000;
+
+        // Tiến độ truyền ảnh từ trình duyệt
+        // đến Backend
+
+        xhr.upload.onprogress = event => {
+
+            if (event.lengthComputable) {
+
+                const percent =
+                    Math.round(
+                        event.loaded / event.total * 100
+                    );
+
+                $("progressBar").style.width =
+                    percent + "%";
+
+                uploadBtn.textContent =
+                    "Đang truyền ảnh: " + percent + "%";
+
+                if (percent === 100) {
+
+                    uploadBtn.textContent =
+                        "Đang lưu vào Google Drive...";
+                }
+            }
+        };
+
+        function finishUpload() {
+
+            uploading = false;
+
+            fileInput.disabled = false;
+
+            uploadBtn.disabled = !selectedFile;
+
+            uploadBtn.textContent =
+                "Tải lên Google Drive";
+
+            $("progress").style.display = "none";
+        }
+
+        xhr.onload = async () => {
+
+            try {
+
+                if (!xhr.responseText.trim()) {
+                    throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${xhr.status}). Hãy kiểm tra server đã chạy.`);
+                }
+
+                const data = JSON.parse(xhr.responseText);
+
+                if (
+                    xhr.status < 200 ||
+                    xhr.status >= 300 ||
+                    !data.success
+                ) {
+
+                    throw new Error(
+                        data.error || "Tải ảnh thất bại"
+                    );
+                }
+
+                showToast(
+                    "Tải ảnh thành công: " +
+                    data.fileName
+                );
+
+                clearSelection();
+
+                await loadFolders();
+                await loadGallery();
+
+            } catch (error) {
+
+                showToast(error.message, false);
+
+            } finally {
+
+                finishUpload();
+            }
+        };
+
+        xhr.onerror = () => {
+
+            showToast(
+                "Lỗi kết nối máy chủ",
+                false
+            );
+
+            finishUpload();
+        };
+
+        xhr.ontimeout = () => {
+
+            showToast(
+                "Hết thời gian chờ. Hãy kiểm tra thư viện trước khi tải lại.",
+                false
+            );
+
+            finishUpload();
+
+            loadGallery();
+        };
+
+        xhr.send(formData);
+    }
+
+    uploadBtn.addEventListener(
+        "click",
+        uploadImage
+    );
+
+    // =====================================
+    // TẢI DANH SÁCH ẢNH
+    // =====================================
+
+    async function loadGallery() {
+
+        const requestId = ++galleryRequest;
+
+        $("galleryStatus").textContent =
+            "Đang tải danh sách ảnh...";
+
+        try {
+
+            const folder = selectedFolder();
+            const query = folder
+                ? "?folder=" + encodeURIComponent(folder)
+                : "";
+
+            const response = await fetch(
+                "/api/gallery" + query,
+                { cache: "no-store" }
+            );
+
+            const data = await readJson(response);
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error ||
+                    "Không thể lấy danh sách ảnh"
+                );
+            }
+
+            if (!Array.isArray(data)) {
+
+                throw new Error(
+                    "Dữ liệu ảnh không hợp lệ"
+                );
+            }
+
+            if (requestId !== galleryRequest) {
+                return;
+            }
+
+            allFiles = data;
+
+            $("activeFolder").textContent = folder ? "/" + folder : "/";
+
+            updateStats();
+
+            renderGallery();
+
+        } catch (error) {
+
+            if (requestId !== galleryRequest) {
+                return;
+            }
+
+            $("galleryStatus").textContent =
+                error.message;
+
+            showToast(error.message, false);
+        }
+    }
+
+    // =====================================
+    // THỐNG KÊ
+    // =====================================
+
+    function updateStats() {
+
+        $("totalImages").textContent =
+            allFiles.length;
+
+        const total = allFiles.reduce(
+            (sum, file) =>
+                sum + Number(file.size || 0),
+            0
+        );
+
+        $("totalSize").textContent =
+            formatSize(total);
+    }
+
+    // =====================================
+    // HIỂN THỊ ẢNH VÀ TÌM KIẾM
+    // =====================================
+
+    function normalizeSearch(text) {
+
+        return String(text)
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d");
+    }
+
+    function renderGallery() {
+
+        const keyword = normalizeSearch(
+            $("searchInput").value.trim()
+        );
+
+        const files = allFiles.filter(file =>
+
+            normalizeSearch(file.name)
+                .includes(keyword)
+        );
+
+        gallery.replaceChildren();
+
+        $("galleryStatus").textContent =
+            `Hiển thị ${files.length}/${allFiles.length} ảnh`;
+
+        if (files.length === 0) {
+
+            const empty = document.createElement("p");
+
+            empty.textContent =
+                "Không có ảnh phù hợp";
+
+            gallery.appendChild(empty);
+
+            return;
+        }
+
+        files.forEach(file => {
+
+            const card = document.createElement("div");
+
+            card.className = "image-card";
+
+            const fileId = encodeURIComponent(file.id);
+
+            const imageUrl =
+                "/api/images/" + fileId;
+
+            const downloadUrl =
+                "/api/download/" + fileId;
+
+            // Ảnh
+
+            const img = document.createElement("img");
+
+            img.src = imageUrl;
+
+            img.alt = file.name;
+
+            img.loading = "lazy";
+
+            img.onclick = () => {
+                openImage(imageUrl, file.name);
+            };
+
+            // Thông tin ảnh
+
+            const info = document.createElement("div");
+
+            info.className = "image-info";
+
+            const name = document.createElement("div");
+
+            name.className = "image-name";
+
+            name.textContent = file.name;
+
+            const meta = document.createElement("div");
+
+            meta.className = "image-meta";
+
+            const date = file.createdTime
+
+                ? new Date(file.createdTime)
+                    .toLocaleDateString("vi-VN")
+
+                : "";
+
+            meta.textContent =
+                formatSize(file.size) +
+                (date ? " · " + date : "");
+
+            // Các nút chức năng
+
+            const actions =
+                document.createElement("div");
+
+            actions.className = "actions";
+
+            const viewBtn =
+                document.createElement("button");
+
+            viewBtn.textContent = "Xem";
+
+            viewBtn.onclick = () => {
+                openImage(imageUrl, file.name);
+            };
+
+            const downloadBtn =
+                document.createElement("a");
+
+            downloadBtn.className =
+                "btn btn-success";
+
+            downloadBtn.textContent = "Tải về";
+
+            downloadBtn.href = downloadUrl;
+
+            downloadBtn.download = file.name;
+
+            const deleteBtn =
+                document.createElement("button");
+
+            deleteBtn.className = "btn-danger";
+
+            deleteBtn.textContent = "Xóa";
+
+            deleteBtn.onclick = () => {
+                openDeleteDialog(file);
+            };
+
+            actions.append(
+                viewBtn,
+                downloadBtn,
+                deleteBtn
+            );
+
+            info.append(name, meta, actions);
+
+            card.append(img, info);
+
+            gallery.appendChild(card);
+        });
+    }
+
+    $("searchInput").addEventListener(
+        "input",
+        renderGallery
+    );
+
+    $("refreshBtn").addEventListener(
+        "click",
+        loadGallery
+    );
+
+    // =====================================
+    // XEM ẢNH KÍCH THƯỚC LỚN
+    // =====================================
+
+    function openImage(url, name) {
+
+        $("modalImage").src = url;
+
+        $("modalName").textContent = name;
+
+        $("imageModal").style.display = "flex";
+    }
+
+    function closeImage() {
+
+        $("imageModal").style.display = "none";
+
+        $("modalImage").removeAttribute("src");
+    }
+
+    $("closeImageBtn").onclick = closeImage;
+
+    $("imageModal").onclick = event => {
+
+        if (event.target === $("imageModal")) {
+            closeImage();
+        }
+    };
+
+    // =====================================
+    // MỞ HỘP THOẠI XÓA ẢNH
+    // =====================================
+
+    function openDeleteDialog(file) {
+
+        if (deleting) return;
+
+        deletingFile = file;
+
+        $("deleteFileName").textContent =
+            file.name;
+
+        $("deleteModal").style.display = "flex";
+    }
+
+    function closeDeleteDialog() {
+
+        if (deleting) return;
+
+        deletingFile = null;
+
+        $("deleteModal").style.display = "none";
+    }
+
+    $("cancelDeleteBtn").onclick =
+        closeDeleteDialog;
+
+    // =====================================
+    // XÓA ẢNH GOOGLE DRIVE
+    // =====================================
+
+    async function deleteImage() {
+
+        if (!deletingFile || deleting) return;
+
+        const file = deletingFile;
+
+        const button = $("confirmDeleteBtn");
+
+        deleting = true;
+
+        button.disabled = true;
+
+        $("cancelDeleteBtn").disabled = true;
+
+        button.textContent = "Đang xóa...";
+
+        try {
+
+            const response = await fetch(
+
+                "/api/images/" +
+                encodeURIComponent(file.id),
+
+                {
+                    method: "DELETE"
+                }
+            );
+
+            const data = await readJson(response);
+
+            if (!response.ok || !data.success) {
+
+                throw new Error(
+                    data.error || "Không thể xóa ảnh"
+                );
+            }
+
+            // Cập nhật giao diện ngay
+            // sau khi Drive xác nhận xóa
+
+            allFiles = allFiles.filter(
+                item => item.id !== file.id
+            );
+
+            updateStats();
+
+            renderGallery();
+
+            $("deleteModal").style.display = "none";
+
+            deletingFile = null;
+
+            showToast(
+                "Đã xóa ảnh: " + file.name
+            );
+
+            await loadGallery();
+
+        } catch (error) {
+
+            showToast(error.message, false);
+
+        } finally {
+
+            deleting = false;
+
+            button.disabled = false;
+
+            $("cancelDeleteBtn").disabled = false;
+
+            button.textContent = "Xóa ảnh";
+        }
+    }
+
+    $("confirmDeleteBtn").onclick = deleteImage;
+
+    folderInput.addEventListener("input", () => {
+        clearTimeout(folderTimer);
+        folderTimer = setTimeout(loadGallery, 350);
+    });
+
+    $("createFolderBtn").addEventListener("click", createFolder);
+
+    $("logoutBtn").addEventListener("click", async () => {
+        try {
+            await fetch("/api/logout", { method: "POST" });
+        } finally {
+            window.location.replace("/login.html");
+        }
+    });
+
+    // =====================================
+    // PHÍM ESC
+    // =====================================
+
+    document.addEventListener("keydown", event => {
+
+        if (event.key === "Escape") {
+
+            closeImage();
+
+            closeDeleteDialog();
+        }
+    });
+
+    // =====================================
+    // KHỞI CHẠY
+    // =====================================
+
+    const baseUrl = window.location.origin;
+    $("baseUrl").textContent = baseUrl;
+    document.querySelectorAll(".api-docs pre code").forEach(block => {
+        block.textContent = block.textContent.replaceAll("BASE_URL", baseUrl);
+    });
+
+    checkConnection();
+
+    loadFolders();
+
+    loadGallery();
+
+</script>
+
+</body>
+
+</html>

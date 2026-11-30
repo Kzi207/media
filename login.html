@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đăng nhập - Google Drive Storage</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; background: #f1f5f9; color: #1e293b; font-family: Arial, sans-serif; }
+        .login { width: 100%; max-width: 420px; padding: 30px; border-radius: 16px; background: white; box-shadow: 0 12px 35px #0f172a18; }
+        h1 { margin: 0 0 8px; font-size: 26px; }
+        p { margin: 0 0 24px; color: #64748b; line-height: 1.5; }
+        label { display: block; margin: 16px 0 7px; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 16px; }
+        input:focus { border-color: #2563eb; outline: 3px solid #dbeafe; }
+        button { width: 100%; margin-top: 22px; padding: 13px; border: 0; border-radius: 8px; background: #2563eb; color: white; font-size: 16px; font-weight: bold; cursor: pointer; }
+        button:disabled { background: #94a3b8; cursor: wait; }
+        #error { min-height: 22px; margin: 14px 0 0; color: #b91c1c; }
+    </style>
+</head>
+<body>
+    <main class="login">
+        <h1>Google Drive Storage</h1>
+        <p>Đăng nhập để quản lý thư mục và hình ảnh.</p>
+        <form id="loginForm">
+            <label for="username">Tài khoản</label>
+            <input id="username" name="username" autocomplete="username" required autofocus>
+            <label for="password">Mật khẩu</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button id="loginButton" type="submit">Đăng nhập</button>
+            <div id="error" role="alert"></div>
+        </form>
+    </main>
+    <script>
+        const form = document.getElementById("loginForm");
+        const button = document.getElementById("loginButton");
+        const error = document.getElementById("error");
+
+        async function readJson(response) {
+            const text = await response.text();
+            if (!text.trim()) {
+                throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${response.status}). Hãy kiểm tra server đã chạy.`);
+            }
+            try {
+                return JSON.parse(text);
+            } catch {
+                throw new Error(`Máy chủ trả về dữ liệu không hợp lệ (HTTP ${response.status}).`);
+            }
+        }
+
+        form.addEventListener("submit", async event => {
+            event.preventDefault();
+            button.disabled = true;
+            error.textContent = "";
+            try {
+                const response = await fetch("/api/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        username: form.username.value,
+                        password: form.password.value
+                    })
+                });
+                const data = await readJson(response);
+                if (!response.ok || !data.success) throw new Error(data.error || "Đăng nhập thất bại.");
+                window.location.replace("/");
+            } catch (loginError) {
+                error.textContent = loginError.message;
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
