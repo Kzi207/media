@@ -27,8 +27,8 @@ const PARENT_ID =
     process.env.GOOGLE_FOLDER_ID ||
     "1xoLHu5ggrjg-uIMp_1MnNOIETM1IDjUs";
 
-const ROOT_NAME = "MINH CHỨNG ĐIỂM RÈN LUYỆN WEB";
-const LEGACY_ROOT_NAMES = ["CNCD2511016"];
+const ROOT_NAME = "KZII";
+const LEGACY_ROOT_NAMES = ["MINH CHỨNG ĐIỂM RÈN LUYỆN WEB", "CNCD2511016"];
 
 const VERCEL_DEPLOYMENT_HOST =
     process.env.VERCEL_PROJECT_PRODUCTION_URL ||
@@ -65,6 +65,7 @@ for (const key of [
     "GOOGLE_CLIENT_ID",
     "GOOGLE_CLIENT_SECRET",
     "GOOGLE_REFRESH_TOKEN",
+    "HOME_IMAGE_ID",
     "DATABASE_URL",
     "tk",
     "mk",
@@ -149,6 +150,15 @@ async function initializeDatabase() {
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
             deleted_at TIMESTAMPTZ
         );
+        CREATE TABLE IF NOT EXISTS drive_files (
+            drive_id TEXT PRIMARY KEY,
+            folder_path TEXT NOT NULL,
+            file_name TEXT NOT NULL,
+            mime_type TEXT,
+            size_bytes BIGINT,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            deleted_at TIMESTAMPTZ
+        );
         CREATE TABLE IF NOT EXISTS audit_logs (
             id BIGSERIAL PRIMARY KEY,
             action TEXT NOT NULL,
@@ -187,6 +197,14 @@ function sameSecret(actual, expected) {
     const left = Buffer.from(String(actual || ""));
     const right = Buffer.from(String(expected || ""));
     return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+
+function requirePrimaryApiKey(req, res, next) {
+    if (sameSecret(req.get("x-api-key"), process.env.api_key)) return next();
+    return res.status(401).json({
+        success: false,
+        error: "Upload yêu cầu header X-API-Key hợp lệ."
+    });
 }
 
 function clientIp(req) {
@@ -270,7 +288,7 @@ app.use(async (req, res, next) => {
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
     const ip = clientIp(req);
     const rate = consume(rateBuckets, ip, RATE_WINDOW_MS);
@@ -282,7 +300,7 @@ app.use(async (req, res, next) => {
         return res.status(429).json({ success: false, error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." });
     }
 
-    if (req.path === "/login.html") {
+    if (["/", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path)) {
         return next();
     }
 
@@ -297,9 +315,6 @@ app.use(async (req, res, next) => {
     }
 
     if (!await authenticated(req)) {
-        if (req.method === "GET" && String(req.get("accept") || "").includes("text/html")) {
-            return res.redirect(302, "/login.html");
-        }
         return res.status(401).json({ success: false, error: "Yêu cầu đăng nhập hoặc API key hợp lệ." });
     }
 
@@ -621,25 +636,10 @@ const upload = multer({
     storage: multer.memoryStorage(),
 
     limits: {
-        fileSize: 10 * 1024 * 1024,
+        fileSize: 25 * 1024 * 1024,
         files: 1,
         fields: 5,
         parts: 6
-    },
-
-    fileFilter(req, file, cb) {
-
-        if (!TYPES.includes(file.mimetype)) {
-
-            return cb(
-                fail(
-                    415,
-                    "Chỉ hỗ trợ JPG, PNG, WEBP"
-                )
-            );
-        }
-
-        cb(null, true);
     }
 });
 
@@ -654,8 +654,7 @@ function describe(file, parts) {
         file.name
     ];
 
-    const encodedPath = "/" +
-        segments.map(encodeURIComponent).join("/");
+    const imageUrl = `/api/images/${encodeURIComponent(file.id)}`;
 
     return {
 
@@ -671,10 +670,9 @@ function describe(file, parts) {
 
         path: "/" + segments.join("/"),
 
-        link: BASE_URL + encodedPath,
+        link: BASE_URL + imageUrl,
 
-        imageUrl:
-            `/api/images/${encodeURIComponent(file.id)}`,
+        imageUrl,
 
         downloadUrl:
             `/api/download/${encodeURIComponent(file.id)}`,
@@ -689,11 +687,41 @@ function describe(file, parts) {
     };
 }
 
+function describeItem(file, parts) {
+    const encodedId = encodeURIComponent(file.id);
+    const isImage = TYPES.includes(file.mimeType);
+    return {
+        id: file.id,
+        fileId: file.id,
+        name: file.name,
+        fileName: file.name,
+        folder: parts.join("/"),
+        path: "/" + [...parts, file.name].join("/"),
+        fileUrl: `/api/files/${encodedId}`,
+        downloadUrl: `/api/download/${encodedId}`,
+        imageUrl: isImage ? `/api/images/${encodedId}` : null,
+        mimeType: file.mimeType || "application/octet-stream",
+        size: file.size,
+        isImage,
+        createdTime: file.createdTime,
+        modifiedTime: file.modifiedTime
+    };
+}
+
 // =====================================
 // KIỂM TRA ẢNH THUỘC CÂY THƯ MỤC
 // =====================================
 
 async function managedFile(id) {
+
+    const result = await managedItem(id);
+    if (!TYPES.includes(result.file.mimeType)) {
+        throw fail(404, "Không tìm thấy ảnh");
+    }
+    return result;
+}
+
+async function managedItem(id) {
 
     const { data: file } =
         await drive.files.get({
@@ -703,11 +731,8 @@ async function managedFile(id) {
             fields: FILE_FIELDS
         });
 
-    if (
-        file.trashed ||
-        !TYPES.includes(file.mimeType)
-    ) {
-        throw fail(404, "Không tìm thấy ảnh");
+    if (file.trashed || file.mimeType === FOLDER) {
+        throw fail(404, "Không tìm thấy tệp");
     }
 
     let parent = file.parents?.[0];
@@ -751,7 +776,7 @@ async function managedFile(id) {
 
         throw fail(
             403,
-            "Ảnh không thuộc thư mục quản lý"
+            "Tệp không thuộc thư mục quản lý"
         );
     }
 
@@ -837,7 +862,9 @@ app.get("/api", (req, res) => {
 
             "GET /api/gallery?folder=avatars",
 
-            "GET /:folder/:filename",
+            "GET /api/files/:id",
+
+            "GET /api/files/:id/info",
 
             "GET /api/images/:id",
 
@@ -845,7 +872,9 @@ app.get("/api", (req, res) => {
 
             "GET /api/download/:id",
 
-            "DELETE /api/images/:id"
+            "DELETE /api/images/:id",
+
+            "DELETE /api/files/:id"
         ]
     });
 });
@@ -972,7 +1001,7 @@ app.get("/api/folders", async (req, res) => {
 });
 
 // =====================================
-// API UPLOAD ẢNH VÀO THƯ MỤC
+// API UPLOAD MỌI LOẠI TỆP VÀO THƯ MỤC
 // POST /api/upload
 // =====================================
 
@@ -980,27 +1009,24 @@ app.post(
 
     "/api/upload",
 
-    upload.single("image"),
+    requirePrimaryApiKey,
+
+    upload.fields([
+        { name: "file", maxCount: 1 },
+        { name: "image", maxCount: 1 }
+    ]),
 
     async (req, res) => {
 
-        if (!req.file) {
-            throw fail(400, "Chưa chọn ảnh");
+        const uploadedFile =
+            req.files?.file?.[0] ||
+            req.files?.image?.[0];
+
+        if (!uploadedFile) {
+            throw fail(400, "Chưa gửi tệp trong trường file");
         }
 
-        const mimeType = detectMime(
-            req.file.buffer
-        );
-
-        if (
-            !mimeType ||
-            mimeType !== req.file.mimetype
-        ) {
-            throw fail(
-                415,
-                "Nội dung ảnh không hợp lệ"
-            );
-        }
+        const mimeType = uploadedFile.mimetype || "application/octet-stream";
 
         const parts = folderParts(
             req.body.folder
@@ -1009,7 +1035,7 @@ app.post(
         const name = safeName(
 
             path.win32.basename(
-                req.file.originalname
+                uploadedFile.originalname
             )
         );
 
@@ -1030,7 +1056,7 @@ app.post(
             true
         );
 
-        // Không cho phép hai ảnh trùng đường dẫn
+        // Không cho phép hai tệp trùng đường dẫn
 
         const file = await locked(
 
@@ -1044,7 +1070,7 @@ app.post(
 
                     throw fail(
                         409,
-                        "Tên đã tồn tại. Hãy đổi tên ảnh."
+                        "Tên đã tồn tại. Hãy đổi tên tệp."
                     );
                 }
 
@@ -1063,7 +1089,7 @@ app.post(
                             mimeType,
 
                             body: Readable.from(
-                                req.file.buffer
+                                uploadedFile.buffer
                             )
                         },
 
@@ -1076,7 +1102,7 @@ app.post(
 
         const folderPath = parts.join("/");
         await pool.query(
-            `INSERT INTO drive_images (drive_id, folder_path, file_name, mime_type, size_bytes)
+            `INSERT INTO drive_files (drive_id, folder_path, file_name, mime_type, size_bytes)
              VALUES ($1, $2, $3, $4, $5)
              ON CONFLICT (drive_id) DO UPDATE SET
                 folder_path = EXCLUDED.folder_path,
@@ -1086,7 +1112,21 @@ app.post(
                 deleted_at = NULL`,
             [file.id, folderPath, file.name, file.mimeType, file.size || null]
         );
-        await audit(req, "image.upload", file.id, { folder: folderPath, fileName: file.name });
+
+        if (TYPES.includes(file.mimeType)) {
+            await pool.query(
+                `INSERT INTO drive_images (drive_id, folder_path, file_name, mime_type, size_bytes)
+                 VALUES ($1, $2, $3, $4, $5)
+                 ON CONFLICT (drive_id) DO UPDATE SET
+                    folder_path = EXCLUDED.folder_path,
+                    file_name = EXCLUDED.file_name,
+                    mime_type = EXCLUDED.mime_type,
+                    size_bytes = EXCLUDED.size_bytes,
+                    deleted_at = NULL`,
+                [file.id, folderPath, file.name, file.mimeType, file.size || null]
+            );
+        }
+        await audit(req, "file.upload", file.id, { folder: folderPath, fileName: file.name, mimeType });
 
         res.status(201).json({
 
@@ -1094,7 +1134,7 @@ app.post(
 
             folderId: parentId,
 
-            ...describe(file, parts)
+            ...describeItem(file, parts)
         });
     }
 );
@@ -1179,6 +1219,16 @@ app.get("/api/gallery", async (req, res) => {
 // API THÔNG TIN ẢNH THEO ID
 // =====================================
 
+app.get("/api/files/:id/info", async (req, res) => {
+    const { file, parts } = await managedItem(req.params.id);
+    res.json({ success: true, ...describeItem(file, parts) });
+});
+
+app.get("/api/files/:id", async (req, res) => {
+    const { file } = await managedItem(req.params.id);
+    await streamImage(file, res);
+});
+
 app.get("/api/images/:id/info", async (req, res) => {
 
     const { file, parts } =
@@ -1205,13 +1255,13 @@ app.get("/api/images/:id", async (req, res) => {
 });
 
 // =====================================
-// API DOWNLOAD ẢNH
+// API DOWNLOAD TỆP
 // =====================================
 
 app.get("/api/download/:id", async (req, res) => {
 
     const { file } =
-        await managedFile(req.params.id);
+        await managedItem(req.params.id);
 
     await streamImage(file, res, true);
 });
@@ -1238,6 +1288,10 @@ app.delete("/api/images/:id", async (req, res) => {
         "UPDATE drive_images SET deleted_at = NOW() WHERE drive_id = $1",
         [file.id]
     );
+    await pool.query(
+        "UPDATE drive_files SET deleted_at = NOW() WHERE drive_id = $1",
+        [file.id]
+    );
     await audit(req, "image.delete", file.id, { fileName: file.name });
 
     res.json({
@@ -1250,6 +1304,32 @@ app.delete("/api/images/:id", async (req, res) => {
 
         message:
             "Đã chuyển ảnh vào thùng rác"
+    });
+});
+
+app.delete("/api/files/:id", async (req, res) => {
+    const { file } = await managedItem(req.params.id);
+
+    await drive.files.update({
+        fileId: file.id,
+        requestBody: { trashed: true }
+    });
+
+    await pool.query(
+        "UPDATE drive_files SET deleted_at = NOW() WHERE drive_id = $1",
+        [file.id]
+    );
+    await pool.query(
+        "UPDATE drive_images SET deleted_at = NOW() WHERE drive_id = $1",
+        [file.id]
+    );
+    await audit(req, "file.delete", file.id, { fileName: file.name });
+
+    res.json({
+        success: true,
+        fileId: file.id,
+        fileName: file.name,
+        message: "Đã chuyển tệp vào thùng rác"
     });
 });
 
@@ -1268,49 +1348,23 @@ app.use("/api", (req, res) => {
 });
 
 // =====================================
-// GIAO DIỆN HTML NẰM Ở THƯ MỤC GỐC DỰ ÁN
+// THÔNG TIN SERVER API
 // =====================================
 
-app.get(["/", "/index.html"], (req, res) => {
-    res.sendFile(path.join(__dirname, "index.html"));
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "index..html"));
 });
 
-app.get("/login.html", (req, res) => {
-    res.sendFile(path.join(__dirname, "login.html"));
+app.get("/home-image", (req, res) => {
+    res.sendFile(path.join(__dirname, "cua.jpg"));
 });
 
-// =====================================
-// STREAM ẢNH THEO ĐƯỜNG DẪN
-// Express 5
-//
-// /avatars/avatar.png
-// /cards/SV001.png
-// /events/2026/image.jpg
-// =====================================
+app.get("/favicon.png", (req, res) => {
+    res.sendFile(path.join(__dirname, "favicon.png"));
+});
 
-app.get("/*parts", async (req, res) => {
-
-    const segments =
-        req.params.parts.map(safeName);
-
-    const name = segments.pop();
-
-    const parts = folderParts(
-        segments.join("/")
-    );
-
-    const id = await resolveFolder(parts);
-
-    const file = await findChild(id, name);
-
-    if (
-        !file ||
-        !TYPES.includes(file.mimeType)
-    ) {
-        throw fail(404, "Không tìm thấy ảnh");
-    }
-
-    await streamImage(file, res);
+app.get("/cuaa.png", (req, res) => {
+    res.sendFile(path.join(__dirname, "cuaa.png"));
 });
 
 // =====================================
@@ -1377,7 +1431,7 @@ app.use((err, req, res, next) => {
 
         404: "Không tìm thấy",
 
-        413: "Ảnh vượt quá 10 MB",
+        413: "Tệp vượt quá 25 MB",
 
         429: "Vượt hạn mức API"
     };
