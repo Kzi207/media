@@ -17,13 +17,9 @@
 | DELETE | `/api/files/:id` | 200 JSON | Chuyển tệp vào thùng rác |
 ## Bảo mật truy cập
 
-- Server chỉ cung cấp API JSON, không phục vụ giao diện HTML. Có thể đăng nhập bằng `POST /api/login` để nhận cookie phiên 12 giờ.
 - Ứng dụng gọi API gửi khóa qua header `X-API-Key` (giá trị trong `api_key`).
-- Riêng `POST /api/upload` bắt buộc khóa chính `X-API-Key`; cookie phiên và `X-Web-API-Key` không có quyền upload.
-- Web backend/server-to-server có thể dùng header `X-Web-API-Key` (giá trị trong `api_key_web`). Không nhúng khóa này vào HTML hoặc JavaScript chạy trên trình duyệt.
 - Không truyền khóa qua URL hoặc query string.
-- Server giới hạn 120 request/phút/IP và khóa IP 15 phút sau 10 lần xác thực sai.
-- Cần đặt web sau HTTPS/reverse proxy; không công khai Basic Auth qua HTTP.
+- Server giới hạn 120 request/phút/IP.
 
 ## Chạy ứng dụng
 
@@ -60,8 +56,6 @@ Client cũ gửi trường `image` vẫn được hỗ trợ. Phản hồi có `
 
 Ứng dụng đọc chuỗi kết nối từ `DATABASE_URL` trong `.env` và tự tạo schema khi khởi động:
 
-- `app_users`: tài khoản đăng nhập (mật khẩu được băm bằng scrypt).
-- `app_sessions`: phiên đăng nhập, chỉ lưu SHA-256 của session token.
 - `drive_folders`: metadata thư mục Google Drive.
 - `drive_images`: metadata ảnh và trạng thái xóa.
 - `drive_files`: metadata mọi loại tệp và trạng thái xóa.
@@ -80,10 +74,7 @@ Dự án có `vercel.json` và `api/index.js` để chạy Express dưới dạn
 - `GOOGLE_FOLDER_ID`
 - `HOME_IMAGE_ID` (ID ảnh Google Drive hiển thị tại `/`)
 - `DATABASE_URL`
-- `tk`
-- `mk`
 - `api_key`
-- `api_key_web`
 - `PUBLIC_BASE_URL` (URL domain chính, ví dụ `https://media.example.com`; có thể bỏ qua nếu dùng domain Vercel mặc định)
 
 Không tải `.env` lên Git. Sau khi thêm hoặc thay đổi biến môi trường, Redeploy dự án.

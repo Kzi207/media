@@ -41,6 +41,14 @@ const BASE_URL = (
         : `http://localhost:${PORT}`)
 ).replace(/\/+$/, "");
 
+// Danh sách origin được phép gọi API từ trình duyệt. Mặc định "*" để file
+// HTML độc lập (origin "null") và các API console có thể hoạt động. Có thể
+// giới hạn production bằng CORS_ORIGINS=https://example.com,https://admin.example.com
+const CORS_ORIGINS = String(process.env.CORS_ORIGINS || "*")
+    .split(",")
+    .map(origin => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
 const FOLDER = "application/vnd.google-apps.folder";
 
 const TYPES = [
@@ -67,10 +75,7 @@ for (const key of [
     "GOOGLE_REFRESH_TOKEN",
     "HOME_IMAGE_ID",
     "DATABASE_URL",
-    "tk",
-    "mk",
-    "api_key",
-    "api_key_web"
+    "api_key"
 ]) {
     if (!process.env[key]) {
         throw new Error(`Thiếu ${key}`);
@@ -96,15 +101,9 @@ const drive = google.drive({
 app.disable("x-powered-by");
 app.set("trust proxy", "loopback");
 
-// The browser uses HTTP Basic authentication. API clients may use X-API-Key.
 const rateBuckets = new Map();
-const failedAuth = new Map();
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT = 120;
-const AUTH_WINDOW_MS = 15 * 60 * 1000;
-const AUTH_FAILURE_LIMIT = 10;
-const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-const sessions = new Map();
 let initializationPromise;
 
 function ensureInitialized() {
@@ -112,30 +111,8 @@ function ensureInitialized() {
     return initializationPromise;
 }
 
-function sessionHash(token) {
-    return crypto.createHash("sha256").update(token).digest("hex");
-}
-
-function passwordHash(password, salt) {
-    return crypto.scryptSync(String(password), salt, 64).toString("hex");
-}
-
 async function initializeDatabase() {
     await pool.query(`
-        CREATE TABLE IF NOT EXISTS app_users (
-            id BIGSERIAL PRIMARY KEY,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            password_salt TEXT NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
-        CREATE TABLE IF NOT EXISTS app_sessions (
-            token_hash TEXT PRIMARY KEY,
-            user_id BIGINT NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
-            expires_at TIMESTAMPTZ NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        );
         CREATE TABLE IF NOT EXISTS drive_folders (
             drive_id TEXT PRIMARY KEY,
             path TEXT UNIQUE NOT NULL,
@@ -167,19 +144,7 @@ async function initializeDatabase() {
             ip_address TEXT,
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
-        DELETE FROM app_sessions WHERE expires_at <= NOW();
     `);
-
-    const salt = crypto.randomBytes(16).toString("hex");
-    const hash = passwordHash(process.env.mk, salt);
-    await pool.query(`
-        INSERT INTO app_users (username, password_hash, password_salt)
-        VALUES ($1, $2, $3)
-        ON CONFLICT (username) DO UPDATE SET
-            password_hash = EXCLUDED.password_hash,
-            password_salt = EXCLUDED.password_salt,
-            updated_at = NOW()
-    `, [process.env.tk, hash, salt]);
 }
 
 async function audit(req, action, targetId, details = {}) {
@@ -222,56 +187,45 @@ function consume(store, key, windowMs) {
     return entry;
 }
 
-function cookies(req) {
-    return Object.fromEntries(
-        String(req.get("cookie") || "")
-            .split(";")
-            .map(item => item.trim().split(/=(.*)/s).slice(0, 2))
-            .filter(([name]) => name)
-            .map(([name, value]) => [name, decodeURIComponent(value || "")])
-    );
-}
-
-async function validSession(req) {
-    const token = cookies(req).drive_session;
-    if (!token) return false;
-    const session = sessions.get(token);
-    if (session && session.expiresAt > Date.now()) return true;
-    if (session) {
-        sessions.delete(token);
-    }
-
-    const { rows } = await pool.query(
-        "SELECT expires_at FROM app_sessions WHERE token_hash = $1 AND expires_at > NOW()",
-        [sessionHash(token)]
-    );
-    if (!rows[0]) return false;
-    sessions.set(token, { expiresAt: new Date(rows[0].expires_at).getTime() });
-    return true;
-}
-
-async function authenticated(req) {
-    if (await validSession(req)) return true;
-    if (sameSecret(req.get("x-web-api-key"), process.env.api_key_web)) return true;
-    if (sameSecret(req.get("x-api-key"), process.env.api_key)) return true;
-
-    const header = req.get("authorization") || "";
-    if (!header.startsWith("Basic ")) return false;
-
-    try {
-        const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
-        const separator = decoded.indexOf(":");
-        if (separator < 0) return false;
-        return sameSecret(decoded.slice(0, separator), process.env.tk) &&
-            sameSecret(decoded.slice(separator + 1), process.env.mk);
-    } catch {
-        return false;
-    }
-}
-
 app.use(express.json({
     limit: "64kb"
 }));
+
+app.use((req, res, next) => {
+    const origin = req.get("origin");
+    const allowAny = CORS_ORIGINS.includes("*");
+    const allowed = origin && (
+        allowAny ||
+        CORS_ORIGINS.includes(origin.replace(/\/+$/, ""))
+    );
+
+    if (allowed) {
+        // Phản chiếu origin thay vì trả "*" vì client có thể dùng credentials.
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Vary", "Origin");
+    }
+
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, X-API-Key"
+    );
+    res.setHeader(
+        "Access-Control-Expose-Headers",
+        "Content-Type, Content-Length, Content-Disposition, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After"
+    );
+    res.setHeader("Access-Control-Max-Age", "86400");
+
+    if (req.method === "OPTIONS") {
+        if (origin && !allowed) {
+            return res.status(403).json({ success: false, error: "Origin không được phép bởi CORS." });
+        }
+        return res.status(204).end();
+    }
+
+    next();
+});
 
 app.use(async (req, res, next) => {
     try {
@@ -287,8 +241,8 @@ app.use(async (req, res, next) => {
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-    res.setHeader("Content-Security-Policy", "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+    res.setHeader("Cross-Origin-Resource-Policy", req.path === "/api" || req.path.startsWith("/api/") ? "cross-origin" : "same-origin");
+    res.setHeader("Content-Security-Policy", "default-src 'self'; connect-src 'self' http: https:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
 
     const ip = clientIp(req);
     const rate = consume(rateBuckets, ip, RATE_WINDOW_MS);
@@ -300,67 +254,15 @@ app.use(async (req, res, next) => {
         return res.status(429).json({ success: false, error: "Quá nhiều yêu cầu. Vui lòng thử lại sau." });
     }
 
-    if (["/", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path)) {
+    if (["/", "/docs", "/api-docs.html", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path)) {
         return next();
     }
 
-    const failures = failedAuth.get(ip);
-    if (failures && Date.now() < failures.resetAt && failures.count >= AUTH_FAILURE_LIMIT) {
-        res.setHeader("Retry-After", String(Math.ceil((failures.resetAt - Date.now()) / 1000)));
-        return res.status(429).json({ success: false, error: "Địa chỉ này tạm thời bị khóa do xác thực sai nhiều lần." });
+    if (!sameSecret(req.get("x-api-key"), process.env.api_key)) {
+        return res.status(401).json({ success: false, error: "Yêu cầu X-API-Key hợp lệ." });
     }
 
-    if (req.path === "/api/login") {
-        return next();
-    }
-
-    if (!await authenticated(req)) {
-        return res.status(401).json({ success: false, error: "Yêu cầu đăng nhập hoặc API key hợp lệ." });
-    }
-
-    failedAuth.delete(ip);
     next();
-});
-
-app.post("/api/login", async (req, res) => {
-    const ip = clientIp(req);
-    const { rows } = await pool.query(
-        "SELECT id, password_hash, password_salt FROM app_users WHERE username = $1",
-        [String(req.body?.username || "")]
-    );
-    const user = rows[0];
-    const suppliedHash = user
-        ? passwordHash(req.body?.password || "", user.password_salt)
-        : passwordHash(req.body?.password || "", "00000000000000000000000000000000");
-    const passwordOk = Boolean(user) && sameSecret(suppliedHash, user.password_hash);
-
-    if (!passwordOk) {
-        consume(failedAuth, ip, AUTH_WINDOW_MS);
-        return res.status(401).json({ success: false, error: "Sai tài khoản hoặc mật khẩu." });
-    }
-
-    failedAuth.delete(ip);
-    const token = crypto.randomBytes(32).toString("base64url");
-    const expiresAt = Date.now() + SESSION_TTL_MS;
-    await pool.query(
-        "INSERT INTO app_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)",
-        [sessionHash(token), user.id, new Date(expiresAt)]
-    );
-    sessions.set(token, { expiresAt });
-    await audit(req, "login", String(user.id));
-    const secure = req.secure || BASE_URL.startsWith("https://");
-    res.setHeader("Set-Cookie", `drive_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}${secure ? "; Secure" : ""}`);
-    res.json({ success: true });
-});
-
-app.post("/api/logout", async (req, res) => {
-    const token = cookies(req).drive_session;
-    if (token) {
-        sessions.delete(token);
-        await pool.query("DELETE FROM app_sessions WHERE token_hash = $1", [sessionHash(token)]);
-    }
-    res.setHeader("Set-Cookie", "drive_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");
-    res.json({ success: true });
 });
 
 // =====================================
@@ -1353,6 +1255,10 @@ app.use("/api", (req, res) => {
 
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "index..html"));
+});
+
+app.get(["/docs", "/api-docs.html"], (req, res) => {
+    res.sendFile(path.join(__dirname, "api-docs.html"));
 });
 
 app.get("/home-image", (req, res) => {
