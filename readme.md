@@ -17,13 +17,49 @@
 | DELETE | `/api/files/:id` | 200 JSON | Chuyển tệp vào thùng rác |
 ## Bảo mật truy cập
 
-- Ứng dụng gọi API gửi khóa qua header `X-API-Key` (giá trị trong `api_key`).
+- Tất cả endpoint `/api/*` yêu cầu header `X-API-Key`.
 - Không truyền khóa qua URL hoặc query string.
 - Server giới hạn 120 request/phút/IP.
 
+## API key
+
+API key hiện tại:
+
+```text
+api-key-web-cua-cua
+```
+
+Gửi key trong header của mọi request:
+
+```http
+X-API-Key: api-key-web-cua-cua
+```
+
+Ví dụ kiểm tra kết nối:
+
+```bash
+curl "http://localhost:3000/api/health" \
+  -H "X-API-Key: api-key-web-cua-cua"
+```
+
+Nếu thiếu hoặc sai key, API trả về `401 Unauthorized`:
+
+```json
+{
+  "success": false,
+  "error": "Yêu cầu X-API-Key hợp lệ."
+}
+```
+
+Biến môi trường tương ứng trong `.env`:
+
+```dotenv
+api_key=api-key-web-cua-cua
+```
+
 ## Chạy ứng dụng
 
-Phải chạy bằng Node.js để các endpoint `/api/*` và đăng nhập hoạt động:
+Phải chạy bằng Node.js để các endpoint `/api/*` hoạt động:
 
 ```powershell
 node server.js
@@ -45,7 +81,7 @@ Gửi `multipart/form-data` với trường `file`; trường `folder` là tùy 
 
 ```bash
 curl -X POST "http://localhost:3000/api/upload" \
-  -H "X-API-Key: YOUR_API_KEY" \
+  -H "X-API-Key: api-key-web-cua-cua" \
   -F "folder=documents/2026" \
   -F "file=@report.pdf"
 ```
@@ -59,7 +95,7 @@ Client cũ gửi trường `image` vẫn được hỗ trợ. Phản hồi có `
 - `drive_folders`: metadata thư mục Google Drive.
 - `drive_images`: metadata ảnh và trạng thái xóa.
 - `drive_files`: metadata mọi loại tệp và trạng thái xóa.
-- `audit_logs`: lịch sử đăng nhập, tạo thư mục, upload và xóa ảnh.
+- `audit_logs`: lịch sử tạo thư mục, upload và xóa tệp/ảnh.
 
 Nội dung ảnh vẫn được lưu trên Google Drive; PostgreSQL chỉ lưu thông tin quản lý.
 
