@@ -27,11 +27,18 @@ const PARENT_ID =
     process.env.GOOGLE_FOLDER_ID ||
     "1xoLHu5ggrjg-uIMp_1MnNOIETM1IDjUs";
 
-const ROOT_NAME = "CNCD2511016";
+const ROOT_NAME = "MINH CHỨNG ĐIỂM RÈN LUYỆN WEB";
+const LEGACY_ROOT_NAMES = ["CNCD2511016"];
+
+const VERCEL_DEPLOYMENT_HOST =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL;
 
 const BASE_URL = (
     process.env.PUBLIC_BASE_URL ||
-    `http://localhost:${PORT}`
+    (VERCEL_DEPLOYMENT_HOST
+        ? `https://${VERCEL_DEPLOYMENT_HOST}`
+        : `http://localhost:${PORT}`)
 ).replace(/\/+$/, "");
 
 const FOLDER = "application/vnd.google-apps.folder";
@@ -97,6 +104,12 @@ const AUTH_WINDOW_MS = 15 * 60 * 1000;
 const AUTH_FAILURE_LIMIT = 10;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const sessions = new Map();
+let initializationPromise;
+
+function ensureInitialized() {
+    if (!initializationPromise) initializationPromise = initializeServices();
+    return initializationPromise;
+}
 
 function sessionHash(token) {
     return crypto.createHash("sha256").update(token).digest("hex");
@@ -241,6 +254,15 @@ async function authenticated(req) {
 app.use(express.json({
     limit: "64kb"
 }));
+
+app.use(async (req, res, next) => {
+    try {
+        await ensureInitialized();
+        next();
+    } catch (error) {
+        next(error);
+    }
+});
 
 app.use(async (req, res, next) => {
     res.setHeader("X-Content-Type-Options", "nosniff");
@@ -897,7 +919,30 @@ app.post("/api/folders", async (req, res) => {
 // GET /api/folders
 // =====================================
 
+async function listFoldersRecursive(startId, startParts = []) {
+    const queue = [{ id: startId, parts: startParts }];
+    const result = [];
+
+    while (queue.length) {
+        const current = queue.shift();
+        const folders = await listAll(
+            `${quote(current.id)} in parents and mimeType = ${quote(FOLDER)} and trashed = false`
+        );
+        for (const folder of folders) {
+            const parts = [...current.parts, folder.name];
+            result.push({ id: folder.id, name: folder.name, path: "/" + parts.join("/") });
+            if (parts.length < MAX_DEPTH) queue.push({ id: folder.id, parts });
+        }
+    }
+
+    return result;
+}
+
 app.get("/api/folders", async (req, res) => {
+
+    if (req.query.all === "true") {
+        return res.json(await listFoldersRecursive(rootId));
+    }
 
     const parts = folderParts(req.query.folder);
 
@@ -1059,11 +1104,42 @@ app.post(
 // GET /api/gallery?folder=avatars
 // =====================================
 
+async function listImagesRecursive(startId, startParts = []) {
+    const queue = [{ id: startId, parts: startParts }];
+    const images = [];
+
+    while (queue.length) {
+        const current = queue.shift();
+        const children = await listAll(
+            `${quote(current.id)} in parents and trashed = false`
+        );
+
+        for (const child of children) {
+            if (child.mimeType === FOLDER) {
+                if (current.parts.length < MAX_DEPTH) {
+                    queue.push({ id: child.id, parts: [...current.parts, child.name] });
+                }
+            } else if (TYPES.includes(child.mimeType)) {
+                images.push(describe(child, current.parts));
+            }
+        }
+    }
+
+    return images;
+}
+
 app.get("/api/gallery", async (req, res) => {
 
     const parts = folderParts(req.query.folder);
 
     const id = await resolveFolder(parts);
+
+    if (req.query.all === "true") {
+        const images = await listImagesRecursive(rootId);
+        images.sort((a, b) => (b.createdTime || "").localeCompare(a.createdTime || ""));
+        res.setHeader("Cache-Control", "private, no-store");
+        return res.json(images);
+    }
 
     const types = TYPES.map(
         t => `mimeType = ${quote(t)}`
@@ -1324,7 +1400,7 @@ app.use((err, req, res, next) => {
 // KHỞI ĐỘNG SERVER
 // =====================================
 
-async function start() {
+async function initializeServices() {
 
     console.log("Đang kết nối PostgreSQL...");
 
@@ -1360,15 +1436,41 @@ async function start() {
         );
     }
 
-    rootId = await childFolder(
-        PARENT_ID,
-        ROOT_NAME,
-        true
-    );
+    const currentRoot = await findChild(PARENT_ID, ROOT_NAME);
 
-    console.log("Đã kiểm tra Google Drive. Đang mở máy chủ web...");
+    if (currentRoot) {
+        if (currentRoot.mimeType !== FOLDER) {
+            throw new Error("Tên thư mục gốc đang được dùng bởi một tệp");
+        }
+        rootId = currentRoot.id;
+    } else {
+        let legacyRoot;
+        for (const legacyName of LEGACY_ROOT_NAMES) {
+            legacyRoot = await findChild(PARENT_ID, legacyName);
+            if (legacyRoot) break;
+        }
 
-    app.listen(PORT, HOST, () => {
+        if (legacyRoot) {
+            if (legacyRoot.mimeType !== FOLDER) {
+                throw new Error("Thư mục gốc cũ không hợp lệ");
+            }
+            await drive.files.update({
+                fileId: legacyRoot.id,
+                requestBody: { name: ROOT_NAME }
+            });
+            rootId = legacyRoot.id;
+            console.log("Đã đổi tên thư mục gốc thành:", ROOT_NAME);
+        } else {
+            rootId = await childFolder(PARENT_ID, ROOT_NAME, true);
+        }
+    }
+
+    console.log("PostgreSQL và Google Drive đã sẵn sàng.");
+}
+
+if (require.main === module) {
+    ensureInitialized().then(() => {
+        app.listen(PORT, HOST, () => {
 
         console.log("==============================");
 
@@ -1389,10 +1491,8 @@ async function start() {
         console.log("API:", BASE_URL + "/api");
 
         console.log("==============================");
-    });
-}
-
-start().catch(err => {
+        });
+    }).catch(err => {
 
     console.error(
 
@@ -1401,5 +1501,8 @@ start().catch(err => {
         err.message
     );
 
-    process.exit(1);
-});
+        process.exit(1);
+    });
+}
+
+module.exports = app;

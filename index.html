@@ -10,46 +10,19 @@
         }
 
         :root {
-            --bg: #f1f5f9;
-            --surface: #ffffff;
-            --surface-2: #f8fafc;
-            --text: #0f172a;
-            --text-soft: #334155;
-            --muted: #64748b;
-            --border: #e2e8f0;
-            --border-strong: #cbd5e1;
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --primary-soft: #eff6ff;
-            --primary-ring: rgba(37, 99, 235, 0.18);
-            --success: #16a34a;
-            --success-soft: #dcfce7;
-            --success-text: #15803d;
-            --danger: #dc2626;
-            --danger-hover: #b91c1c;
-            --danger-soft: #fee2e2;
-            --danger-text: #b91c1c;
-            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
-            --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-            --radius: 16px;
-            --radius-sm: 10px;
-            --code-bg: #0f172a;
-            --code-text: #e2e8f0;
-        }
-
-        [data-theme="dark"] {
-            --bg: #0b1120;
-            --surface: #111827;
-            --surface-2: #1e293b;
-            --text: #f1f5f9;
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #334155;
+            --surface-hover: #2d3b4e;
+            --text: #f8fafc;
             --text-soft: #cbd5e1;
             --muted: #94a3b8;
-            --border: #1e293b;
-            --border-strong: #334155;
-            --primary: #3b82f6;
-            --primary-hover: #2563eb;
-            --primary-soft: rgba(59, 130, 246, 0.14);
-            --primary-ring: rgba(59, 130, 246, 0.25);
+            --border: #334155;
+            --border-strong: #475569;
+            --primary: #38bdf8;
+            --primary-hover: #0ea5e9;
+            --primary-soft: rgba(56, 189, 248, 0.15);
+            --primary-ring: rgba(56, 189, 248, 0.25);
             --success: #22c55e;
             --success-soft: rgba(34, 197, 94, 0.15);
             --success-text: #4ade80;
@@ -57,10 +30,52 @@
             --danger-hover: #dc2626;
             --danger-soft: rgba(239, 68, 68, 0.15);
             --danger-text: #f87171;
-            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+            --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
             --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.5);
+            --radius: 12px;
+            --radius-sm: 8px;
             --code-bg: #020617;
             --code-text: #e2e8f0;
+
+            /* VS Code Explorer specific colors */
+            --vsc-bg: #182234;
+            --vsc-hover: #243044;
+            --vsc-active: #094771;
+            --vsc-active-border: #007fd4;
+            --vsc-folder-icon: #f59e0b;
+        }
+
+        [data-theme="light"] {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --surface-2: #f1f5f9;
+            --surface-hover: #e2e8f0;
+            --text: #0f172a;
+            --text-soft: #334155;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --primary-soft: #e0f2fe;
+            --primary-ring: rgba(2, 132, 199, 0.2);
+            --success: #16a34a;
+            --success-soft: #dcfce7;
+            --success-text: #15803d;
+            --danger: #dc2626;
+            --danger-hover: #b91c1c;
+            --danger-soft: #fee2e2;
+            --danger-text: #b91c1c;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.08);
+            --code-bg: #0f172a;
+            --code-text: #e2e8f0;
+
+            --vsc-bg: #f1f5f9;
+            --vsc-hover: #e2e8f0;
+            --vsc-active: #bae6fd;
+            --vsc-active-border: #0284c7;
+            --vsc-folder-icon: #d97706;
         }
 
         html, body {
@@ -86,15 +101,15 @@
             position: sticky;
             top: 0;
             z-index: 40;
-            background: color-mix(in srgb, var(--surface) 88%, transparent);
+            background: color-mix(in srgb, var(--surface) 90%, transparent);
             backdrop-filter: blur(12px);
             border-bottom: 1px solid var(--border);
         }
 
         .topbar-inner {
-            max-width: 1360px;
+            max-width: 1440px;
             margin: 0 auto;
-            padding: 12px 24px;
+            padding: 10px 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -105,65 +120,65 @@
         .brand {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 10px;
         }
 
         .brand-logo {
-            width: 38px;
-            height: 38px;
-            border-radius: 11px;
-            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #0284c7, #38bdf8);
             color: #fff;
             display: grid;
             place-items: center;
             flex-shrink: 0;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
         }
 
         .brand-logo svg {
-            width: 21px;
-            height: 21px;
+            width: 20px;
+            height: 20px;
         }
 
         .brand-title {
-            font-size: 17px;
+            font-size: 16px;
             font-weight: 700;
-            letter-spacing: -0.01em;
             margin: 0;
+            line-height: 1.2;
         }
 
         .brand-sub {
-            font-size: 12px;
+            font-size: 11.5px;
             color: var(--muted);
         }
 
         .nav-tabs {
             display: inline-flex;
-            padding: 4px;
-            border-radius: 11px;
+            padding: 3px;
+            border-radius: 9px;
             background: var(--surface-2);
             border: 1px solid var(--border);
-            gap: 4px;
+            gap: 3px;
         }
 
         .nav-tab {
             border: none;
             background: transparent;
             color: var(--muted);
-            padding: 7px 14px;
-            border-radius: 8px;
-            font-size: 13.5px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 7px;
+            gap: 6px;
             transition: background-color 0.15s, color 0.15s;
         }
 
         .nav-tab svg {
-            width: 16px;
-            height: 16px;
+            width: 15px;
+            height: 15px;
         }
 
         .nav-tab:hover {
@@ -185,10 +200,10 @@
         .status-pill {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            padding: 6px 12px;
+            gap: 6px;
+            padding: 5px 10px;
             border-radius: 999px;
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
             background: var(--surface-2);
             border: 1px solid var(--border);
@@ -196,8 +211,8 @@
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
             background: currentColor;
         }
@@ -219,22 +234,22 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
+            gap: 6px;
             border: 1px solid transparent;
             border-radius: var(--radius-sm);
-            padding: 9px 14px;
-            font-size: 13.5px;
+            padding: 8px 13px;
+            font-size: 13px;
             font-weight: 600;
             cursor: pointer;
             text-decoration: none;
             background: var(--primary);
             color: #ffffff;
-            transition: background-color 0.15s, border-color 0.15s, transform 0.1s, opacity 0.15s;
+            transition: background-color 0.15s, opacity 0.15s, transform 0.1s;
         }
 
         .btn svg {
-            width: 16px;
-            height: 16px;
+            width: 15px;
+            height: 15px;
             flex-shrink: 0;
         }
 
@@ -258,19 +273,7 @@
         }
 
         .btn-secondary:hover:not(:disabled) {
-            background: var(--border);
-            color: var(--text);
-        }
-
-        .btn-ghost {
-            background: transparent;
-            color: var(--text-soft);
-            border-color: transparent;
-            padding: 8px;
-        }
-
-        .btn-ghost:hover:not(:disabled) {
-            background: var(--surface-2);
+            background: var(--surface-hover);
             color: var(--text);
         }
 
@@ -284,16 +287,16 @@
         }
 
         .btn-sm {
-            padding: 6px 10px;
-            font-size: 12.5px;
-            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 12px;
+            border-radius: 6px;
         }
 
         .icon-btn {
-            width: 36px;
-            height: 36px;
+            width: 32px;
+            height: 32px;
             padding: 0;
-            border-radius: 10px;
+            border-radius: 8px;
             border: 1px solid var(--border);
             background: var(--surface);
             color: var(--text-soft);
@@ -309,15 +312,15 @@
         }
 
         .icon-btn svg {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
         }
 
         /* Main Container */
         .container {
-            max-width: 1360px;
+            max-width: 1440px;
             margin: 0 auto;
-            padding: 24px;
+            padding: 16px 20px;
         }
 
         .tab-panel {
@@ -332,26 +335,26 @@
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
+            gap: 12px;
+            margin-bottom: 16px;
         }
 
         .stat-card {
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 18px 20px;
+            padding: 14px 16px;
             box-shadow: var(--shadow-sm);
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             min-width: 0;
         }
 
         .stat-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
             background: var(--primary-soft);
             color: var(--primary);
             display: grid;
@@ -360,8 +363,8 @@
         }
 
         .stat-icon svg {
-            width: 22px;
-            height: 22px;
+            width: 19px;
+            height: 19px;
         }
 
         .stat-body {
@@ -369,26 +372,25 @@
         }
 
         .stat-label {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--muted);
             font-weight: 500;
         }
 
         .stat-value {
-            font-size: 21px;
+            font-size: 18px;
             font-weight: 700;
             color: var(--text);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            margin-top: 2px;
         }
 
         /* Workspace 2-Column Layout */
         .workspace {
             display: grid;
-            grid-template-columns: 360px minmax(0, 1fr);
-            gap: 24px;
+            grid-template-columns: 290px minmax(0, 1fr);
+            gap: 16px;
             align-items: start;
         }
 
@@ -396,63 +398,191 @@
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius);
-            padding: 22px;
+            padding: 16px;
             box-shadow: var(--shadow-sm);
         }
 
         .sidebar-panel {
             position: sticky;
-            top: 84px;
+            top: 68px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 14px;
         }
 
         .card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 16px;
+            gap: 8px;
+            margin-bottom: 12px;
         }
 
         .card-title {
             margin: 0;
-            font-size: 16px;
+            font-size: 14.5px;
             font-weight: 700;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
         }
 
         .card-title svg {
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             color: var(--primary);
         }
 
         .muted {
             color: var(--muted);
+            font-size: 12.5px;
+        }
+
+        /* ==========================================================
+           VS CODE EXPLORER FILE TREE (SIDEBAR)
+           ========================================================== */
+        .vsc-explorer {
+            background: var(--vsc-bg);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace, sans-serif;
             font-size: 13px;
+        }
+
+        .vsc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 12px;
+            background: color-mix(in srgb, var(--vsc-bg) 70%, var(--surface-2));
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--muted);
+            user-select: none;
+        }
+
+        .vsc-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .vsc-icon-action {
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            padding: 3px 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+        }
+
+        .vsc-icon-action:hover {
+            color: var(--text);
+            background: var(--vsc-hover);
+        }
+
+        .vsc-icon-action svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        .vsc-tree {
+            padding: 6px 0;
+            max-height: calc(100vh - 270px);
+            min-height: 280px;
+            overflow-y: auto;
+            user-select: none;
+        }
+
+        .vsc-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px;
+            cursor: pointer;
+            color: var(--text-soft);
+            gap: 6px;
+            border-left: 2px solid transparent;
+            position: relative;
+            transition: background-color 0.1s;
+        }
+
+        .vsc-item:hover {
+            background: var(--vsc-hover);
+            color: var(--text);
+        }
+
+        .vsc-item.active {
+            background: var(--vsc-active);
+            border-left-color: var(--vsc-active-border);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .vsc-chevron {
+            width: 14px;
+            height: 14px;
+            display: grid;
+            place-items: center;
+            color: var(--muted);
+            transition: transform 0.15s ease;
+            flex-shrink: 0;
+        }
+
+        .vsc-chevron svg {
+            width: 12px;
+            height: 12px;
+        }
+
+        .vsc-chevron.expanded {
+            transform: rotate(90deg);
+        }
+
+        .vsc-chevron.leaf {
+            visibility: hidden;
+        }
+
+        .vsc-folder-icon {
+            color: var(--vsc-folder-icon);
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+
+        .vsc-folder-icon svg {
+            width: 15px;
+            height: 15px;
+        }
+
+        .vsc-item-label {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         /* Form Inputs */
         .field-label {
             display: block;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 600;
-            margin-bottom: 7px;
+            margin-bottom: 6px;
             color: var(--text-soft);
         }
 
         .input {
             width: 100%;
-            padding: 9px 12px;
+            padding: 8px 10px;
             border: 1px solid var(--border);
             border-radius: var(--radius-sm);
             background: var(--surface-2);
             color: var(--text);
-            font-size: 14px;
+            font-size: 13.5px;
             transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
         }
 
@@ -465,7 +595,7 @@
 
         .folder-input-group {
             display: flex;
-            gap: 8px;
+            gap: 6px;
         }
 
         .folder-input-group .input {
@@ -474,26 +604,26 @@
         }
 
         .helper-text {
-            margin: 7px 0 0;
-            font-size: 12px;
+            margin: 6px 0 0;
+            font-size: 11.5px;
             color: var(--muted);
-            line-height: 1.45;
+            line-height: 1.4;
         }
 
-        /* Dropzone */
+        /* Dropzone inside Modal */
         .dropzone {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             border: 2px dashed var(--border-strong);
-            border-radius: 14px;
+            border-radius: 10px;
             padding: 28px 16px;
             text-align: center;
             cursor: pointer;
             background: var(--surface-2);
             transition: border-color 0.15s, background-color 0.15s;
-            margin-top: 16px;
+            margin-top: 14px;
         }
 
         .dropzone:hover,
@@ -507,15 +637,15 @@
         }
 
         .dropzone-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
             background: var(--surface);
             border: 1px solid var(--border);
             color: var(--primary);
             display: grid;
             place-items: center;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .dropzone-icon svg {
@@ -524,22 +654,22 @@
         }
 
         .dropzone-title {
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 600;
             color: var(--text);
-            margin-bottom: 4px;
+            margin-bottom: 3px;
         }
 
         .dropzone-sub {
-            font-size: 12.5px;
+            font-size: 12px;
             color: var(--muted);
         }
 
         .preview-box {
             display: none;
-            margin-top: 14px;
+            margin-top: 12px;
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 10px;
             overflow: hidden;
             background: var(--surface-2);
         }
@@ -551,9 +681,9 @@
         .preview-box img {
             display: block;
             width: 100%;
-            max-height: 220px;
+            max-height: 190px;
             object-fit: contain;
-            background: repeating-conic-gradient(var(--border) 0% 25%, transparent 0% 50%) 50% / 16px 16px;
+            background: repeating-conic-gradient(var(--border) 0% 25%, transparent 0% 50%) 50% / 14px 14px;
         }
 
         .preview-meta {
@@ -561,13 +691,13 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: 10px 12px;
+            padding: 8px 10px;
             border-top: 1px solid var(--border);
             background: var(--surface);
         }
 
         .preview-name {
-            font-size: 12.5px;
+            font-size: 12px;
             font-weight: 600;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -577,7 +707,7 @@
 
         .progress-wrap {
             display: none;
-            margin-top: 14px;
+            margin-top: 12px;
         }
 
         .progress-wrap.visible {
@@ -586,7 +716,7 @@
 
         .progress-track {
             width: 100%;
-            height: 7px;
+            height: 6px;
             background: var(--surface-2);
             border: 1px solid var(--border);
             border-radius: 999px;
@@ -603,32 +733,32 @@
         .upload-submit {
             width: 100%;
             margin-top: 14px;
-            padding: 11px 16px;
+            padding: 10px 14px;
         }
 
-        /* Breadcrumbs & Subfolders */
+        /* Breadcrumbs */
         .breadcrumb-bar {
             display: flex;
             align-items: center;
             flex-wrap: wrap;
             gap: 4px;
-            padding-bottom: 14px;
+            padding-bottom: 12px;
             border-bottom: 1px solid var(--border);
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .crumb-btn {
             border: none;
             background: transparent;
             color: var(--muted);
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 600;
-            padding: 5px 8px;
-            border-radius: 7px;
+            padding: 4px 7px;
+            border-radius: 6px;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
         }
 
         .crumb-btn:hover {
@@ -637,87 +767,49 @@
         }
 
         .crumb-btn.current {
-            color: var(--text);
-            background: var(--surface-2);
+            color: var(--primary);
+            background: var(--primary-soft);
         }
 
         .crumb-sep {
             color: var(--muted);
-            font-size: 13px;
+            font-size: 12px;
             user-select: none;
-        }
-
-        .subfolder-strip {
-            display: none;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 16px;
-        }
-
-        .subfolder-strip.visible {
-            display: flex;
-        }
-
-        .folder-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 7px 12px;
-            border-radius: 9px;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            color: var(--text-soft);
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
-        }
-
-        .folder-chip svg {
-            width: 15px;
-            height: 15px;
-            color: #f59e0b;
-        }
-
-        .folder-chip:hover {
-            border-color: var(--primary);
-            background: var(--primary-soft);
-            color: var(--primary);
         }
 
         /* Gallery Toolbar */
         .gallery-toolbar {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
-            margin-bottom: 14px;
+            margin-bottom: 12px;
         }
 
         .search-wrap {
             position: relative;
             flex: 1;
-            min-width: 200px;
+            min-width: 180px;
         }
 
         .search-wrap svg {
             position: absolute;
-            left: 11px;
+            left: 10px;
             top: 50%;
             transform: translateY(-50%);
-            width: 16px;
-            height: 16px;
+            width: 15px;
+            height: 15px;
             color: var(--muted);
             pointer-events: none;
         }
 
         .search-wrap input {
-            padding-left: 34px;
+            padding-left: 32px;
         }
 
         .sort-select {
             width: auto;
-            min-width: 155px;
+            min-width: 145px;
             cursor: pointer;
         }
 
@@ -733,15 +825,15 @@
             border: none;
             background: transparent;
             color: var(--muted);
-            padding: 8px 10px;
+            padding: 7px 9px;
             cursor: pointer;
             display: grid;
             place-items: center;
         }
 
         .view-btn svg {
-            width: 16px;
-            height: 16px;
+            width: 15px;
+            height: 15px;
         }
 
         .view-btn.active {
@@ -750,21 +842,21 @@
         }
 
         .gallery-status {
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--muted);
-            margin: 0 0 16px;
+            margin: 0 0 14px;
         }
 
         /* Gallery Grid */
         .gallery-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-            gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 14px;
         }
 
         .image-card {
             border: 1px solid var(--border);
-            border-radius: 14px;
+            border-radius: 10px;
             overflow: hidden;
             background: var(--surface);
             display: flex;
@@ -800,28 +892,44 @@
 
         .mime-badge {
             position: absolute;
-            top: 8px;
-            left: 8px;
-            padding: 3px 7px;
-            border-radius: 6px;
-            font-size: 10.5px;
+            top: 6px;
+            left: 6px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
             font-weight: 700;
             letter-spacing: 0.03em;
-            background: rgba(15, 23, 42, 0.72);
+            background: rgba(15, 23, 42, 0.78);
             color: #ffffff;
             backdrop-filter: blur(4px);
         }
 
+        .folder-badge {
+            position: absolute;
+            bottom: 6px;
+            left: 6px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 600;
+            background: rgba(15, 23, 42, 0.85);
+            color: #38bdf8;
+            max-width: 90%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
         .image-body {
-            padding: 12px 14px 14px;
+            padding: 10px 12px 12px;
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             flex: 1;
         }
 
         .image-name {
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 600;
             color: var(--text);
             overflow: hidden;
@@ -830,18 +938,18 @@
         }
 
         .image-meta {
-            font-size: 12px;
+            font-size: 11.5px;
             color: var(--muted);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 6px;
         }
 
         .card-actions {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 6px;
+            gap: 5px;
             margin-top: auto;
         }
 
@@ -849,8 +957,8 @@
             border: 1px solid var(--border);
             background: var(--surface-2);
             color: var(--text-soft);
-            border-radius: 8px;
-            padding: 7px 0;
+            border-radius: 6px;
+            padding: 6px 0;
             display: grid;
             place-items: center;
             cursor: pointer;
@@ -859,8 +967,8 @@
         }
 
         .card-action-btn svg {
-            width: 15px;
-            height: 15px;
+            width: 14px;
+            height: 14px;
         }
 
         .card-action-btn:hover {
@@ -879,14 +987,14 @@
         .gallery-list {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 6px;
         }
 
         .gallery-list .image-card {
             flex-direction: row;
             align-items: center;
-            padding: 8px 12px;
-            gap: 14px;
+            padding: 6px 10px;
+            gap: 12px;
         }
 
         .gallery-list .image-card:hover {
@@ -894,14 +1002,18 @@
         }
 
         .gallery-list .thumb-wrap {
-            width: 56px;
-            height: 56px;
+            width: 48px;
+            height: 48px;
             aspect-ratio: 1;
-            border-radius: 10px;
+            border-radius: 8px;
             flex-shrink: 0;
         }
 
         .gallery-list .mime-badge {
+            display: none;
+        }
+
+        .gallery-list .folder-badge {
             display: none;
         }
 
@@ -912,7 +1024,7 @@
             justify-content: space-between;
             flex: 1;
             min-width: 0;
-            gap: 12px;
+            gap: 10px;
         }
 
         .gallery-list .image-info-col {
@@ -922,42 +1034,42 @@
 
         .gallery-list .image-meta {
             justify-content: flex-start;
-            gap: 12px;
+            gap: 10px;
             margin-top: 2px;
         }
 
         .gallery-list .card-actions {
             margin-top: 0;
             display: flex;
-            gap: 6px;
+            gap: 5px;
             flex-shrink: 0;
         }
 
         .gallery-list .card-action-btn {
-            width: 34px;
-            height: 34px;
+            width: 30px;
+            height: 30px;
         }
 
         /* Empty State */
         .empty-state {
             grid-column: 1 / -1;
-            padding: 48px 20px;
+            padding: 40px 20px;
             text-align: center;
             border: 1px dashed var(--border-strong);
-            border-radius: 14px;
+            border-radius: 12px;
             color: var(--muted);
         }
 
         .empty-state svg {
-            width: 40px;
-            height: 40px;
-            margin-bottom: 10px;
+            width: 36px;
+            height: 36px;
+            margin-bottom: 8px;
             opacity: 0.6;
         }
 
         .empty-state p {
             margin: 0;
-            font-size: 14px;
+            font-size: 13.5px;
         }
 
         /* API Docs */
@@ -968,23 +1080,23 @@
 
         .api-docs h2 {
             margin-top: 0;
-            font-size: 20px;
+            font-size: 18px;
         }
 
         .api-docs h3 {
-            margin: 26px 0 10px;
-            font-size: 15.5px;
+            margin: 22px 0 8px;
+            font-size: 14.5px;
         }
 
         .api-docs table {
             width: 100%;
             border-collapse: collapse;
-            margin: 12px 0 22px;
-            font-size: 13.5px;
+            margin: 10px 0 18px;
+            font-size: 13px;
         }
 
         .api-docs th, .api-docs td {
-            padding: 10px 12px;
+            padding: 8px 10px;
             border: 1px solid var(--border);
             text-align: left;
         }
@@ -997,25 +1109,25 @@
         .api-docs code {
             background: var(--surface-2);
             border: 1px solid var(--border);
-            padding: 2px 6px;
-            border-radius: 5px;
-            font-size: 12.5px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            font-size: 12px;
         }
 
         .code-block {
             position: relative;
-            margin: 10px 0 18px;
+            margin: 8px 0 16px;
         }
 
         .code-block pre {
             margin: 0;
             overflow-x: auto;
-            padding: 16px 52px 16px 16px;
-            border-radius: 12px;
+            padding: 14px 48px 14px 14px;
+            border-radius: 10px;
             background: var(--code-bg);
             color: var(--code-text);
-            font-size: 13px;
-            line-height: 1.6;
+            font-size: 12.5px;
+            line-height: 1.5;
         }
 
         .code-block pre code {
@@ -1027,14 +1139,14 @@
 
         .copy-code-btn {
             position: absolute;
-            top: 10px;
-            right: 10px;
+            top: 8px;
+            right: 8px;
             border: 1px solid rgba(255, 255, 255, 0.15);
             background: rgba(255, 255, 255, 0.08);
             color: #e2e8f0;
-            border-radius: 7px;
-            padding: 5px 9px;
-            font-size: 11.5px;
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 11px;
             font-weight: 600;
             cursor: pointer;
         }
@@ -1049,7 +1161,7 @@
             position: fixed;
             inset: 0;
             z-index: 100;
-            background: rgba(2, 6, 23, 0.82);
+            background: rgba(2, 6, 23, 0.85);
             backdrop-filter: blur(6px);
             padding: 20px;
             align-items: center;
@@ -1067,7 +1179,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
             position: relative;
         }
 
@@ -1082,17 +1194,17 @@
         .lightbox-stage img {
             max-width: 100%;
             max-height: 75vh;
-            border-radius: 12px;
+            border-radius: 10px;
             object-fit: contain;
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
         }
 
         .lightbox-nav {
             position: absolute;
             top: 50%;
             transform: translateY(-50%);
-            width: 42px;
-            height: 42px;
+            width: 38px;
+            height: 38px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.2);
             background: rgba(15, 23, 42, 0.7);
@@ -1103,7 +1215,7 @@
         }
 
         .lightbox-nav:hover {
-            background: rgba(37, 99, 235, 0.9);
+            background: rgba(56, 189, 248, 0.9);
         }
 
         .lightbox-nav.prev { left: 8px; }
@@ -1114,44 +1226,44 @@
             max-width: 760px;
             background: rgba(15, 23, 42, 0.88);
             border: 1px solid rgba(255, 255, 255, 0.14);
-            border-radius: 14px;
-            padding: 12px 16px;
+            border-radius: 12px;
+            padding: 10px 14px;
             color: #f8fafc;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 12px;
+            gap: 10px;
             flex-wrap: wrap;
         }
 
         .lightbox-title {
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 600;
             overflow-wrap: anywhere;
         }
 
         .lightbox-meta {
-            font-size: 12px;
+            font-size: 11.5px;
             color: #94a3b8;
         }
 
         .lightbox-actions {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .modal-close {
             position: fixed;
             top: 16px;
             right: 20px;
-            width: 40px;
-            height: 40px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             border: 1px solid rgba(255, 255, 255, 0.2);
             background: rgba(15, 23, 42, 0.75);
             color: #ffffff;
-            font-size: 22px;
+            font-size: 20px;
             display: grid;
             place-items: center;
             cursor: pointer;
@@ -1165,24 +1277,25 @@
         .dialog {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: 18px;
+            border-radius: 14px;
             width: 100%;
-            max-width: 420px;
-            padding: 24px;
+            max-width: 440px;
+            padding: 22px;
             box-shadow: var(--shadow);
+            position: relative;
         }
 
         .dialog h2 {
-            margin: 0 0 10px;
-            font-size: 18px;
+            margin: 0 0 12px;
+            font-size: 17px;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
         }
 
         .dialog p {
-            margin: 0 0 12px;
-            font-size: 14px;
+            margin: 0 0 10px;
+            font-size: 13.5px;
             color: var(--text-soft);
             overflow-wrap: anywhere;
         }
@@ -1190,24 +1303,43 @@
         .dialog-actions {
             display: flex;
             justify-content: flex-end;
-            gap: 10px;
-            margin-top: 20px;
+            gap: 8px;
+            margin-top: 18px;
+        }
+
+        .dialog-close-btn {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 20px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 4px;
+            border-radius: 4px;
+        }
+
+        .dialog-close-btn:hover {
+            color: var(--text);
+            background: var(--surface-2);
         }
 
         /* Toast */
         .toast {
             position: fixed;
-            bottom: 24px;
-            right: 24px;
+            bottom: 20px;
+            right: 20px;
             z-index: 200;
-            padding: 12px 16px;
-            border-radius: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
             color: #ffffff;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 600;
-            max-width: min(90vw, 400px);
+            max-width: min(90vw, 380px);
             overflow-wrap: anywhere;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
             opacity: 0;
             transform: translateY(10px);
             pointer-events: none;
@@ -1221,7 +1353,7 @@
         }
 
         /* Responsive */
-        @media (max-width: 960px) {
+        @media (max-width: 900px) {
             .workspace {
                 grid-template-columns: 1fr;
             }
@@ -1232,24 +1364,20 @@
 
         @media (max-width: 640px) {
             .topbar-inner {
-                padding: 12px 16px;
+                padding: 10px 14px;
             }
             .container {
-                padding: 16px;
+                padding: 12px;
             }
             .stats-grid {
                 grid-template-columns: 1fr;
             }
             .gallery-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
-                gap: 10px;
+                gap: 8px;
             }
             .card-actions {
                 grid-template-columns: repeat(2, 1fr);
-            }
-            .gallery-list .image-body {
-                flex-direction: column;
-                align-items: flex-start;
             }
         }
     </style>
@@ -1266,7 +1394,7 @@
             </div>
             <div>
                 <h1 class="brand-title">Google Drive Storage</h1>
-                <div class="brand-sub">Hệ thống quản lý hình ảnh &amp; API</div>
+                <div class="brand-sub">Quản lý hình ảnh theo cây thư mục</div>
             </div>
         </div>
 
@@ -1289,6 +1417,16 @@
         </nav>
 
         <div class="topbar-actions">
+            <!-- Upload Trigger Button in Topbar -->
+            <button type="button" id="openUploadModalBtn" class="btn btn-sm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" x2="12" y1="3" y2="15"/>
+                </svg>
+                Tải ảnh lên
+            </button>
+
             <div id="connectionStatus" class="status-pill">
                 <span class="status-dot"></span>
                 <span>Đang kết nối...</span>
@@ -1323,7 +1461,7 @@
                     </svg>
                 </div>
                 <div class="stat-body">
-                    <div class="stat-label">Ảnh trong thư mục</div>
+                    <div class="stat-label">Ảnh đang hiển thị</div>
                     <div class="stat-value" id="totalImages">0</div>
                 </div>
             </div>
@@ -1337,7 +1475,7 @@
                     </svg>
                 </div>
                 <div class="stat-body">
-                    <div class="stat-label">Dung lượng ảnh</div>
+                    <div class="stat-label">Tổng dung lượng</div>
                     <div class="stat-value" id="totalSize">0 B</div>
                 </div>
             </div>
@@ -1349,74 +1487,47 @@
                     </svg>
                 </div>
                 <div class="stat-body">
-                    <div class="stat-label">Thư mục hiện tại</div>
-                    <div class="stat-value" id="activeFolder">/</div>
+                    <div class="stat-label">Chế độ xem</div>
+                    <div class="stat-value" id="activeFolder">Tất cả ảnh</div>
                 </div>
             </div>
         </div>
 
         <div class="workspace">
-            <!-- SIDEBAR: FOLDER & UPLOAD -->
+            <!-- SIDEBAR: VS CODE EXPLORER -->
             <aside class="sidebar-panel">
-                <div class="card">
-                    <div class="card-header">
-                        <h2 class="card-title">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                                <polyline points="17 8 12 3 7 8"/>
-                                <line x1="12" x2="12" y1="3" y2="15"/>
-                            </svg>
-                            Tải ảnh lên
-                        </h2>
-                    </div>
-
-                    <div>
-                        <label class="field-label" for="folderInput">Thư mục đích</label>
-                        <div class="folder-input-group">
-                            <input id="folderInput" class="input" list="folderOptions" placeholder="Trống = gốc (vd: avatars/2026)" autocomplete="off">
-                            <button id="createFolderBtn" type="button" class="btn btn-secondary btn-sm" title="Tạo thư mục mới">
+                <div class="vsc-explorer">
+                    <div class="vsc-header">
+                        <span>Explorer / Thư mục</span>
+                        <div class="vsc-header-actions">
+                            <button type="button" class="vsc-icon-action" id="openNewFolderPromptBtn" title="Tạo thư mục mới">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M12 10v6"/>
                                     <path d="M9 13h6"/>
                                     <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
                                 </svg>
-                                Tạo
+                            </button>
+                            <button type="button" class="vsc-icon-action" id="vscRefreshBtn" title="Làm mới thư mục">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                                    <path d="M21 3v5h-5"/>
+                                    <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                                    <path d="M8 16H3v5"/>
+                                </svg>
+                            </button>
+                            <button type="button" class="vsc-icon-action" id="vscCollapseBtn" title="Thu gọn/Mở rộng tất cả">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="4 14 10 14 10 20"/>
+                                    <polyline points="20 10 14 10 14 4"/>
+                                    <line x1="14" y1="10" x2="21" y2="3"/>
+                                    <line x1="3" y1="21" x2="10" y2="14"/>
+                                </svg>
                             </button>
                         </div>
-                        <datalist id="folderOptions"></datalist>
-                        <p class="helper-text">Nhập đường dẫn nhiều cấp như <code>avatars/2026</code>. Thư mục mới sẽ tự động được tạo khi tải ảnh.</p>
                     </div>
-
-                    <label class="dropzone" id="dropArea">
-                        <div class="dropzone-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
-                                <path d="M12 12v9"/>
-                                <path d="m16 16-4-4-4 4"/>
-                            </svg>
-                        </div>
-                        <div class="dropzone-title">Kéo thả hoặc nhấn để chọn ảnh</div>
-                        <div class="dropzone-sub" id="fileName">JPG, PNG, WEBP · Tối đa 10 MB</div>
-                        <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
-                    </label>
-
-                    <div class="preview-box" id="previewBox">
-                        <img id="preview" alt="Xem trước ảnh">
-                        <div class="preview-meta">
-                            <span class="preview-name" id="previewFileName"></span>
-                            <button type="button" id="clearPreviewBtn" class="btn btn-secondary btn-sm">Bỏ chọn</button>
-                        </div>
+                    <div class="vsc-tree" id="vscTree">
+                        <!-- Items rendered dynamically -->
                     </div>
-
-                    <div class="progress-wrap" id="progress">
-                        <div class="progress-track">
-                            <div class="progress-bar" id="progressBar"></div>
-                        </div>
-                    </div>
-
-                    <button id="uploadBtn" type="button" class="btn upload-submit" disabled>
-                        Tải lên Google Drive
-                    </button>
                 </div>
             </aside>
 
@@ -1432,20 +1543,28 @@
                         </svg>
                         Thư viện hình ảnh
                     </h2>
-                    <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
-                            <path d="M21 3v5h-5"/>
-                            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
-                            <path d="M8 16H3v5"/>
-                        </svg>
-                        Làm mới
-                    </button>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="btn btn-sm" id="galleryUploadBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="17 8 12 3 7 8"/>
+                                <line x1="12" x2="12" y1="3" y2="15"/>
+                            </svg>
+                            Tải ảnh vào đây
+                        </button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                                <path d="M21 3v5h-5"/>
+                                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                                <path d="M8 16H3v5"/>
+                            </svg>
+                            Làm mới
+                        </button>
+                    </div>
                 </div>
 
                 <nav class="breadcrumb-bar" id="breadcrumbs" aria-label="Đường dẫn thư mục"></nav>
-
-                <div class="subfolder-strip" id="subfolderStrip"></div>
 
                 <div class="gallery-toolbar">
                     <div class="search-wrap">
@@ -1496,7 +1615,7 @@
     <section id="tab-api-docs" class="tab-panel">
         <div class="card api-docs">
             <h2>Tài liệu kết nối API</h2>
-            <p class="muted">Base URL: <code id="baseUrl"></code>. Ứng dụng API gửi <code>X-API-Key: YOUR_API_KEY</code>; web backend có thể gửi <code>X-Web-API-Key: YOUR_WEB_API_KEY</code>. Không đặt API key trong URL hoặc JavaScript công khai.</p>
+            <p class="muted">Base URL: <code id="baseUrl"></code>. Mọi yêu cầu phải gửi header <code>X-API-Key: YOUR_API_KEY</code>. Không đặt API key trong URL.</p>
 
             <h3>Danh sách endpoint</h3>
             <table>
@@ -1504,9 +1623,11 @@
                 <tbody>
                     <tr><td><code>GET</code></td><td><code>/api/health</code></td><td>Kiểm tra kết nối Google Drive.</td></tr>
                     <tr><td><code>GET</code></td><td><code>/api/folders?folder=...</code></td><td>Liệt kê thư mục con.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/folders?all=true</code></td><td>Liệt kê tất cả thư mục và đường dẫn nhiều cấp.</td></tr>
                     <tr><td><code>POST</code></td><td><code>/api/folders</code></td><td>Tạo hoặc lấy thư mục theo đường dẫn.</td></tr>
                     <tr><td><code>POST</code></td><td><code>/api/upload</code></td><td>Upload một ảnh vào thư mục đã chọn.</td></tr>
                     <tr><td><code>GET</code></td><td><code>/api/gallery?folder=...</code></td><td>Liệt kê ảnh trong thư mục.</td></tr>
+                    <tr><td><code>GET</code></td><td><code>/api/gallery?all=true</code></td><td>Liệt kê ảnh trong tất cả thư mục.</td></tr>
                     <tr><td><code>GET</code></td><td><code>/api/images/:id</code></td><td>Đọc nội dung ảnh theo ID.</td></tr>
                     <tr><td><code>GET</code></td><td><code>/api/images/:id/info</code></td><td>Lấy metadata ảnh.</td></tr>
                     <tr><td><code>GET</code></td><td><code>/api/download/:id</code></td><td>Tải ảnh xuống.</td></tr>
@@ -1583,6 +1704,69 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
     </section>
 </main>
 
+<!-- UPLOAD MODAL DIALOG -->
+<div class="modal" id="uploadModal" role="dialog" aria-modal="true" aria-label="Tải ảnh lên Google Drive">
+    <div class="dialog">
+        <button type="button" class="dialog-close-btn" id="closeUploadModalBtn" aria-label="Đóng">&times;</button>
+        <h2>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" x2="12" y1="3" y2="15"/>
+            </svg>
+            Tải ảnh lên Google Drive
+        </h2>
+
+        <div>
+            <label class="field-label" for="folderInput">Thư mục tải vào</label>
+            <div class="folder-input-group">
+                <input id="folderInput" class="input" list="folderOptions" placeholder="Trống = thư mục gốc" autocomplete="off">
+                <button id="createFolderBtn" type="button" class="btn btn-secondary btn-sm" title="Tạo thư mục mới">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 10v6"/>
+                        <path d="M9 13h6"/>
+                        <path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>
+                    </svg>
+                    Tạo
+                </button>
+            </div>
+            <datalist id="folderOptions"></datalist>
+            <p class="helper-text">Mặc định tải vào thư mục đang chọn, hoặc tự nhập đường dẫn mới.</p>
+        </div>
+
+        <label class="dropzone" id="dropArea">
+            <div class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                    <path d="M12 12v9"/>
+                    <path d="m16 16-4-4-4 4"/>
+                </svg>
+            </div>
+            <div class="dropzone-title">Kéo thả hoặc nhấn để chọn ảnh</div>
+            <div class="dropzone-sub" id="fileName">JPG, PNG, WEBP · Tối đa 10 MB</div>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp">
+        </label>
+
+        <div class="preview-box" id="previewBox">
+            <img id="preview" alt="Xem trước ảnh">
+            <div class="preview-meta">
+                <span class="preview-name" id="previewFileName"></span>
+                <button type="button" id="clearPreviewBtn" class="btn btn-secondary btn-sm">Bỏ chọn</button>
+            </div>
+        </div>
+
+        <div class="progress-wrap" id="progress">
+            <div class="progress-track">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <button id="uploadBtn" type="button" class="btn upload-submit" disabled>
+            Tải lên Google Drive
+        </button>
+    </div>
+</div>
+
 <!-- LIGHTBOX MODAL -->
 <div class="modal" id="imageModal" role="dialog" aria-modal="true" aria-label="Xem ảnh kích thước lớn">
     <button type="button" class="modal-close" id="closeImageBtn" aria-label="Đóng">&times;</button>
@@ -1614,7 +1798,7 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
 <div class="modal" id="deleteModal" role="dialog" aria-modal="true" aria-label="Xác nhận xóa ảnh">
     <div class="dialog">
         <h2>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--danger)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 6h18"/>
                 <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
                 <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
@@ -1642,6 +1826,8 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
     const dropArea = $("dropArea");
     const gallery = $("gallery");
     const folderInput = $("folderInput");
+    const vscTree = $("vscTree");
+    const uploadModal = $("uploadModal");
 
     const MAX_SIZE = 10 * 1024 * 1024;
     const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -1650,17 +1836,22 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
     let previewUrl = null;
     let allFiles = [];
     let filteredFiles = [];
+    let allFoldersList = [];
     let deletingFile = null;
     let activeModalFile = null;
     let viewMode = localStorage.getItem("drive_view") || "grid";
+
+    // Navigation State: 'all' | 'root' | 'folder'
+    let currentMode = "all"; // default view all
+    let currentFolderPath = ""; // active folder path if mode === 'folder'
+    let expandedFolders = new Set(); // set of folder paths currently expanded in VS Code tree
 
     let toastTimer;
     let uploading = false;
     let deleting = false;
     let galleryRequest = 0;
-    let folderTimer;
 
-    // Theme
+    // Theme setup
     function applyTheme(theme) {
         document.documentElement.setAttribute("data-theme", theme);
         localStorage.setItem("drive_theme", theme);
@@ -1672,19 +1863,41 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     }
 
-    applyTheme(localStorage.getItem("drive_theme") || "light");
+    applyTheme(localStorage.getItem("drive_theme") || "dark");
     $("themeToggleBtn").addEventListener("click", () => {
-        const current = document.documentElement.getAttribute("data-theme") || "light";
+        const current = document.documentElement.getAttribute("data-theme") || "dark";
         applyTheme(current === "dark" ? "light" : "dark");
     });
 
-    // Tabs
+    // Navigation Tabs
     document.querySelectorAll(".nav-tab").forEach(btn => {
         btn.addEventListener("click", () => {
             const target = btn.dataset.tab;
             document.querySelectorAll(".nav-tab").forEach(t => t.classList.toggle("active", t === btn));
             document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + target));
         });
+    });
+
+    // Upload Modal Open / Close
+    function openUploadModal() {
+        if (currentMode === "folder") {
+            folderInput.value = currentFolderPath;
+        } else {
+            folderInput.value = "";
+        }
+        uploadModal.classList.add("open");
+    }
+
+    function closeUploadModal() {
+        if (uploading) return;
+        uploadModal.classList.remove("open");
+    }
+
+    $("openUploadModalBtn").addEventListener("click", openUploadModal);
+    $("galleryUploadBtn").addEventListener("click", openUploadModal);
+    $("closeUploadModalBtn").addEventListener("click", closeUploadModal);
+    uploadModal.addEventListener("click", event => {
+        if (event.target === uploadModal) closeUploadModal();
     });
 
     async function readJson(response) {
@@ -1725,13 +1938,8 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         return "IMG";
     }
 
-    function selectedFolder() {
+    function selectedUploadFolder() {
         return folderInput.value.trim().replace(/^\/+|\/+$/g, "");
-    }
-
-    function navigateToFolder(folderPath) {
-        folderInput.value = String(folderPath || "").replace(/^\/+|\/+$/g, "");
-        loadGallery();
     }
 
     async function copyLink(text) {
@@ -1758,237 +1966,273 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     }
 
-    // Folders & Breadcrumbs
-    function renderBreadcrumbs(folder) {
-        const nav = $("breadcrumbs");
-        nav.replaceChildren();
+    // ==========================================================
+    // TREE DATA & VS CODE EXPLORER RENDERER
+    // ==========================================================
 
-        const parts = folder ? folder.split("/").filter(Boolean) : [];
+    function buildFolderTree(folders) {
+        const root = { name: "Root", path: "", children: {} };
 
-        const rootBtn = document.createElement("button");
-        rootBtn.type = "button";
-        rootBtn.className = "crumb-btn" + (parts.length === 0 ? " current" : "");
-        rootBtn.textContent = "Thư mục gốc";
-        rootBtn.onclick = () => navigateToFolder("");
-        nav.appendChild(rootBtn);
+        folders.forEach(f => {
+            const rawPath = String(f.path || f.name || "").replace(/^\/+|\/+$/g, "");
+            if (!rawPath) return;
+            const parts = rawPath.split("/").filter(Boolean);
+            let current = root;
+            let currentPath = "";
 
-        let acc = "";
-        parts.forEach((part, idx) => {
-            const sep = document.createElement("span");
-            sep.className = "crumb-sep";
-            sep.textContent = "/";
-            nav.appendChild(sep);
-
-            acc = acc ? acc + "/" + part : part;
-            const target = acc;
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "crumb-btn" + (idx === parts.length - 1 ? " current" : "");
-            btn.textContent = part;
-            btn.onclick = () => navigateToFolder(target);
-            nav.appendChild(btn);
+            parts.forEach((part) => {
+                currentPath = currentPath ? currentPath + "/" + part : part;
+                if (!current.children[part]) {
+                    current.children[part] = {
+                        name: part,
+                        path: currentPath,
+                        children: {}
+                    };
+                }
+                current = current.children[part];
+            });
         });
+
+        return root;
     }
 
-    async function loadFolders(currentFolder = "") {
+    async function loadAllFolders() {
         try {
-            const query = currentFolder ? "?folder=" + encodeURIComponent(currentFolder) : "";
-            const response = await fetch("/api/folders" + query, { cache: "no-store" });
+            const response = await fetch("/api/folders?all=true", { cache: "no-store" });
             const folders = await readJson(response);
             if (!response.ok || !Array.isArray(folders)) return;
 
-            // Update datalist
-            if (!currentFolder) {
-                const options = $("folderOptions");
-                options.replaceChildren();
-                for (const folder of folders) {
-                    const option = document.createElement("option");
-                    option.value = String(folder.path || folder.name || "").replace(/^\/+/, "");
-                    options.appendChild(option);
-                }
+            allFoldersList = folders;
+
+            // Update datalist for upload input
+            const options = $("folderOptions");
+            options.replaceChildren();
+            for (const folder of folders) {
+                const option = document.createElement("option");
+                option.value = String(folder.path || folder.name || "").replace(/^\/+/, "");
+                options.appendChild(option);
             }
 
-            // Render subfolder chips
-            const strip = $("subfolderStrip");
-            strip.replaceChildren();
-            if (folders.length > 0) {
-                strip.classList.add("visible");
-                for (const folder of folders) {
-                    const chip = document.createElement("button");
-                    chip.type = "button";
-                    chip.className = "folder-chip";
-                    const cleanPath = String(folder.path || folder.name || "").replace(/^\/+/, "");
-                    chip.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>';
-                    const label = document.createElement("span");
-                    label.textContent = folder.name;
-                    chip.appendChild(label);
-                    chip.onclick = () => navigateToFolder(cleanPath);
-                    strip.appendChild(chip);
-                }
-            } else {
-                strip.classList.remove("visible");
-            }
+            renderVsCodeTree();
         } catch {
-            $("subfolderStrip").classList.remove("visible");
+            // fallback
         }
     }
 
-    async function createFolder() {
-        const folder = selectedFolder();
-        if (!folder) {
-            showToast("Hãy nhập tên hoặc đường dẫn thư mục.", false);
-            folderInput.focus();
-            return;
-        }
+    function renderVsCodeTree() {
+        const treeRoot = buildFolderTree(allFoldersList);
+        vscTree.replaceChildren();
 
-        const button = $("createFolderBtn");
-        button.disabled = true;
-        try {
-            const response = await fetch("/api/folders", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ folder })
+        // 1. "Tất cả ảnh" item at top
+        const allItem = document.createElement("div");
+        allItem.className = "vsc-item" + (currentMode === "all" ? " active" : "");
+        allItem.style.paddingLeft = "10px";
+        allItem.innerHTML = `
+            <span class="vsc-chevron leaf"></span>
+            <span class="vsc-folder-icon" style="color: var(--primary);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                </svg>
+            </span>
+            <span class="vsc-item-label">Tất cả ảnh</span>
+        `;
+        allItem.onclick = () => selectMode("all");
+        vscTree.appendChild(allItem);
+
+        // 2. "Thư mục gốc" item
+        const rootItem = document.createElement("div");
+        rootItem.className = "vsc-item" + (currentMode === "root" ? " active" : "");
+        rootItem.style.paddingLeft = "10px";
+        rootItem.innerHTML = `
+            <span class="vsc-chevron leaf"></span>
+            <span class="vsc-folder-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/>
+                </svg>
+            </span>
+            <span class="vsc-item-label">Thư mục gốc (/)</span>
+        `;
+        rootItem.onclick = () => selectMode("root");
+        vscTree.appendChild(rootItem);
+
+        // 3. Recursive folder tree nodes
+        function renderNode(node, depth) {
+            const childrenKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b, "vi"));
+            childrenKeys.forEach(key => {
+                const child = node.children[key];
+                const hasChildren = Object.keys(child.children).length > 0;
+                const isExpanded = expandedFolders.has(child.path);
+                const isActive = currentMode === "folder" && currentFolderPath === child.path;
+
+                const item = document.createElement("div");
+                item.className = "vsc-item" + (isActive ? " active" : "");
+                item.style.paddingLeft = `${10 + depth * 16}px`;
+
+                const chevron = document.createElement("span");
+                chevron.className = "vsc-chevron" + (hasChildren ? (isExpanded ? " expanded" : "") : " leaf");
+                chevron.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`;
+
+                if (hasChildren) {
+                    chevron.onclick = (e) => {
+                        e.stopPropagation();
+                        if (expandedFolders.has(child.path)) {
+                            expandedFolders.delete(child.path);
+                        } else {
+                            expandedFolders.add(child.path);
+                        }
+                        renderVsCodeTree();
+                    };
+                }
+
+                const icon = document.createElement("span");
+                icon.className = "vsc-folder-icon";
+                icon.innerHTML = isExpanded
+                    ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1h-1.5a2.5 2.5 0 0 0-2.45 2H5v7h14.5l2.5-7.5V18a2 2 0 0 1-2 2z"/></svg>`
+                    : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>`;
+
+                const label = document.createElement("span");
+                label.className = "vsc-item-label";
+                label.textContent = child.name;
+                label.title = child.path;
+
+                item.append(chevron, icon, label);
+
+                item.onclick = () => {
+                    if (hasChildren && !expandedFolders.has(child.path)) {
+                        expandedFolders.add(child.path);
+                    }
+                    selectMode("folder", child.path);
+                };
+
+                vscTree.appendChild(item);
+
+                if (hasChildren && isExpanded) {
+                    renderNode(child, depth + 1);
+                }
             });
-            const data = await readJson(response);
-            if (!response.ok || !data.success) throw new Error(data.error || "Không thể tạo thư mục.");
-            showToast("Đã tạo hoặc chọn thư mục: /" + folder);
-            await loadGallery();
-        } catch (error) {
-            showToast(error.message, false);
-        } finally {
-            button.disabled = false;
-        }
-    }
-
-    // Upload selection
-    function clearSelection() {
-        if (previewUrl) URL.revokeObjectURL(previewUrl);
-        previewUrl = null;
-        selectedFile = null;
-        fileInput.value = "";
-        preview.removeAttribute("src");
-        previewBox.classList.remove("visible");
-        $("fileName").textContent = "JPG, PNG, WEBP · Tối đa 10 MB";
-        uploadBtn.disabled = true;
-    }
-
-    function selectFile(file) {
-        if (uploading) return;
-        clearSelection();
-        if (!file) return;
-
-        if (!ALLOWED_TYPES.includes(file.type)) {
-            showToast("Chỉ hỗ trợ JPG, PNG và WEBP", false);
-            return;
-        }
-        if (file.size > MAX_SIZE) {
-            showToast("Ảnh vượt quá 10 MB", false);
-            return;
         }
 
-        selectedFile = file;
-        previewUrl = URL.createObjectURL(file);
-        preview.src = previewUrl;
-        previewBox.classList.add("visible");
-        $("previewFileName").textContent = `${file.name} (${formatSize(file.size)})`;
-        $("fileName").textContent = "Đã chọn 1 ảnh";
-        uploadBtn.disabled = false;
+        renderNode(treeRoot, 0);
     }
 
-    fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
-    $("clearPreviewBtn").addEventListener("click", clearSelection);
-
-    dropArea.addEventListener("dragover", event => {
-        event.preventDefault();
-        dropArea.classList.add("dragging");
-    });
-    dropArea.addEventListener("dragleave", () => dropArea.classList.remove("dragging"));
-    dropArea.addEventListener("drop", event => {
-        event.preventDefault();
-        dropArea.classList.remove("dragging");
-        selectFile(event.dataTransfer.files[0]);
+    // Expand/Collapse all
+    let allTreeExpanded = false;
+    $("vscCollapseBtn").addEventListener("click", () => {
+        allTreeExpanded = !allTreeExpanded;
+        if (allTreeExpanded) {
+            allFoldersList.forEach(f => {
+                const rawPath = String(f.path || f.name || "").replace(/^\/+|\/+$/g, "");
+                if (rawPath) expandedFolders.add(rawPath);
+            });
+        } else {
+            expandedFolders.clear();
+        }
+        renderVsCodeTree();
     });
 
-    function uploadImage() {
-        if (!selectedFile || uploading) return;
+    $("vscRefreshBtn").addEventListener("click", async () => {
+        await loadAllFolders();
+        showToast("Đã làm mới danh sách thư mục.");
+    });
 
-        uploading = true;
-        uploadBtn.disabled = true;
-        fileInput.disabled = true;
-        uploadBtn.textContent = "Đang tải lên...";
-        $("progress").classList.add("visible");
-        $("progressBar").style.width = "0%";
+    $("openNewFolderPromptBtn").addEventListener("click", () => {
+        openUploadModal();
+        folderInput.focus();
+    });
 
-        const formData = new FormData();
-        formData.append("image", selectedFile, selectedFile.name);
-        formData.append("folder", selectedFolder());
+    // Selection dispatcher
+    function selectMode(mode, folderPath = "") {
+        currentMode = mode;
+        currentFolderPath = folderPath;
 
-        const xhr = new XMLHttpRequest();
-        xhr.open("POST", "/api/upload");
-        xhr.timeout = 120000;
-
-        xhr.upload.onprogress = event => {
-            if (event.lengthComputable) {
-                const percent = Math.round((event.loaded / event.total) * 100);
-                $("progressBar").style.width = percent + "%";
-                uploadBtn.textContent = percent === 100 ? "Đang lưu vào Google Drive..." : `Đang truyền ảnh: ${percent}%`;
-            }
-        };
-
-        function finishUpload() {
-            uploading = false;
-            fileInput.disabled = false;
-            uploadBtn.disabled = !selectedFile;
-            uploadBtn.textContent = "Tải lên Google Drive";
-            $("progress").classList.remove("visible");
+        if (mode === "folder") {
+            folderInput.value = folderPath;
+            const parts = folderPath.split("/");
+            let acc = "";
+            parts.forEach(p => {
+                acc = acc ? acc + "/" + p : p;
+                expandedFolders.add(acc);
+            });
+        } else if (mode === "root") {
+            folderInput.value = "";
         }
 
-        xhr.onload = async () => {
-            try {
-                if (!xhr.responseText.trim()) {
-                    throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${xhr.status}). Hãy kiểm tra server đã chạy.`);
-                }
-                const data = JSON.parse(xhr.responseText);
-                if (xhr.status < 200 || xhr.status >= 300 || !data.success) {
-                    throw new Error(data.error || "Tải ảnh thất bại");
-                }
-                showToast("Tải ảnh thành công: " + data.fileName);
-                clearSelection();
-                await loadGallery();
-            } catch (error) {
-                showToast(error.message, false);
-            } finally {
-                finishUpload();
-            }
-        };
-
-        xhr.onerror = () => {
-            showToast("Lỗi kết nối máy chủ", false);
-            finishUpload();
-        };
-
-        xhr.ontimeout = () => {
-            showToast("Hết thời gian chờ. Hãy kiểm tra thư viện trước khi tải lại.", false);
-            finishUpload();
-            loadGallery();
-        };
-
-        xhr.send(formData);
+        renderVsCodeTree();
+        loadGallery();
     }
 
-    uploadBtn.addEventListener("click", uploadImage);
+    // Breadcrumbs Bar
+    function renderBreadcrumbs() {
+        const nav = $("breadcrumbs");
+        nav.replaceChildren();
 
-    // Gallery
+        const allBtn = document.createElement("button");
+        allBtn.type = "button";
+        allBtn.className = "crumb-btn" + (currentMode === "all" ? " current" : "");
+        allBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg> Tất cả ảnh`;
+        allBtn.onclick = () => selectMode("all");
+        nav.appendChild(allBtn);
+
+        const sep1 = document.createElement("span");
+        sep1.className = "crumb-sep";
+        sep1.textContent = "|";
+        nav.appendChild(sep1);
+
+        const rootBtn = document.createElement("button");
+        rootBtn.type = "button";
+        rootBtn.className = "crumb-btn" + (currentMode === "root" ? " current" : "");
+        rootBtn.textContent = "Thư mục gốc";
+        rootBtn.onclick = () => selectMode("root");
+        nav.appendChild(rootBtn);
+
+        if (currentMode === "folder" && currentFolderPath) {
+            const parts = currentFolderPath.split("/").filter(Boolean);
+            let acc = "";
+            parts.forEach((part, idx) => {
+                const sep = document.createElement("span");
+                sep.className = "crumb-sep";
+                sep.textContent = "/";
+                nav.appendChild(sep);
+
+                acc = acc ? acc + "/" + part : part;
+                const target = acc;
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "crumb-btn" + (idx === parts.length - 1 ? " current" : "");
+                btn.textContent = part;
+                btn.onclick = () => selectMode("folder", target);
+                nav.appendChild(btn);
+            });
+        }
+    }
+
+    // ==========================================================
+    // GALLERY LOADER
+    // ==========================================================
+
     async function loadGallery() {
         const requestId = ++galleryRequest;
-        const folder = selectedFolder();
-
-        renderBreadcrumbs(folder);
-        loadFolders(folder);
+        renderBreadcrumbs();
         $("galleryStatus").textContent = "Đang tải danh sách ảnh...";
 
+        let query = "";
+        let modeLabel = "";
+
+        if (currentMode === "all") {
+            query = "?all=true";
+            modeLabel = "Tất cả ảnh";
+        } else if (currentMode === "root") {
+            query = ""; // root folder only
+            modeLabel = "Thư mục gốc (/)";
+        } else {
+            query = "?folder=" + encodeURIComponent(currentFolderPath);
+            modeLabel = "/" + currentFolderPath;
+        }
+
         try {
-            const query = folder ? "?folder=" + encodeURIComponent(folder) : "";
             const response = await fetch("/api/gallery" + query, { cache: "no-store" });
             const data = await readJson(response);
 
@@ -1997,7 +2241,7 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
             if (requestId !== galleryRequest) return;
 
             allFiles = data;
-            $("activeFolder").textContent = folder ? "/" + folder : "/";
+            $("activeFolder").textContent = modeLabel;
             updateStats();
             renderGallery();
         } catch (error) {
@@ -2054,7 +2298,7 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
             empty.className = "empty-state";
             empty.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>';
             const p = document.createElement("p");
-            p.textContent = allFiles.length === 0 ? "Thư mục này chưa có ảnh nào." : "Không tìm thấy ảnh phù hợp với từ khóa.";
+            p.textContent = allFiles.length === 0 ? "Không có ảnh nào trong chế độ xem này." : "Không tìm thấy ảnh phù hợp với từ khóa.";
             empty.appendChild(p);
             gallery.appendChild(empty);
             return;
@@ -2081,8 +2325,15 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
             const badge = document.createElement("span");
             badge.className = "mime-badge";
             badge.textContent = shortMime(file.mimeType);
-
             thumbWrap.append(img, badge);
+
+            if (currentMode === "all" && file.folder) {
+                const folderBadge = document.createElement("span");
+                folderBadge.className = "folder-badge";
+                folderBadge.textContent = "📁 " + file.folder;
+                folderBadge.title = "Thuộc thư mục: " + file.folder;
+                thumbWrap.appendChild(folderBadge);
+            }
 
             const body = document.createElement("div");
             body.className = "image-body";
@@ -2152,17 +2403,184 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
     $("sortSelect").addEventListener("change", renderGallery);
     $("refreshBtn").addEventListener("click", loadGallery);
 
-    // Lightbox
+    // ==========================================================
+    // CREATE FOLDER
+    // ==========================================================
+
+    async function createFolder() {
+        const folder = selectedUploadFolder();
+        if (!folder) {
+            showToast("Hãy nhập tên hoặc đường dẫn thư mục.", false);
+            folderInput.focus();
+            return;
+        }
+
+        const button = $("createFolderBtn");
+        button.disabled = true;
+        try {
+            const response = await fetch("/api/folders", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ folder })
+            });
+            const data = await readJson(response);
+            if (!response.ok || !data.success) throw new Error(data.error || "Không thể tạo thư mục.");
+            showToast("Đã tạo thư mục: /" + folder);
+            await loadAllFolders();
+            selectMode("folder", folder);
+        } catch (error) {
+            showToast(error.message, false);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    $("createFolderBtn").addEventListener("click", createFolder);
+
+    // ==========================================================
+    // UPLOAD LOGIC
+    // ==========================================================
+
+    function clearSelection() {
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = null;
+        selectedFile = null;
+        fileInput.value = "";
+        preview.removeAttribute("src");
+        previewBox.classList.remove("visible");
+        $("fileName").textContent = "JPG, PNG, WEBP · Tối đa 10 MB";
+        uploadBtn.disabled = true;
+    }
+
+    function selectFile(file) {
+        if (uploading) return;
+        clearSelection();
+        if (!file) return;
+
+        if (!ALLOWED_TYPES.includes(file.type)) {
+            showToast("Chỉ hỗ trợ JPG, PNG và WEBP", false);
+            return;
+        }
+        if (file.size > MAX_SIZE) {
+            showToast("Ảnh vượt quá 10 MB", false);
+            return;
+        }
+
+        selectedFile = file;
+        previewUrl = URL.createObjectURL(file);
+        preview.src = previewUrl;
+        previewBox.classList.add("visible");
+        $("previewFileName").textContent = `${file.name} (${formatSize(file.size)})`;
+        $("fileName").textContent = "Đã chọn 1 ảnh";
+        uploadBtn.disabled = false;
+    }
+
+    fileInput.addEventListener("change", () => selectFile(fileInput.files[0]));
+    $("clearPreviewBtn").addEventListener("click", clearSelection);
+
+    dropArea.addEventListener("dragover", event => {
+        event.preventDefault();
+        dropArea.classList.add("dragging");
+    });
+    dropArea.addEventListener("dragleave", () => dropArea.classList.remove("dragging"));
+    dropArea.addEventListener("drop", event => {
+        event.preventDefault();
+        dropArea.classList.remove("dragging");
+        selectFile(event.dataTransfer.files[0]);
+    });
+
+    function uploadImage() {
+        if (!selectedFile || uploading) return;
+
+        uploading = true;
+        uploadBtn.disabled = true;
+        fileInput.disabled = true;
+        uploadBtn.textContent = "Đang tải lên...";
+        $("progress").classList.add("visible");
+        $("progressBar").style.width = "0%";
+
+        const uploadTargetFolder = selectedUploadFolder();
+        const formData = new FormData();
+        formData.append("image", selectedFile, selectedFile.name);
+        formData.append("folder", uploadTargetFolder);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", "/api/upload");
+        xhr.timeout = 120000;
+
+        xhr.upload.onprogress = event => {
+            if (event.lengthComputable) {
+                const percent = Math.round((event.loaded / event.total) * 100);
+                $("progressBar").style.width = percent + "%";
+                uploadBtn.textContent = percent === 100 ? "Đang lưu vào Google Drive..." : `Đang truyền ảnh: ${percent}%`;
+            }
+        };
+
+        function finishUpload() {
+            uploading = false;
+            fileInput.disabled = false;
+            uploadBtn.disabled = !selectedFile;
+            uploadBtn.textContent = "Tải lên Google Drive";
+            $("progress").classList.remove("visible");
+        }
+
+        xhr.onload = async () => {
+            try {
+                if (!xhr.responseText.trim()) {
+                    throw new Error(`Máy chủ trả về dữ liệu rỗng (HTTP ${xhr.status}). Hãy kiểm tra server đã chạy.`);
+                }
+                const data = JSON.parse(xhr.responseText);
+                if (xhr.status < 200 || xhr.status >= 300 || !data.success) {
+                    throw new Error(data.error || "Tải ảnh thất bại");
+                }
+                showToast("Tải ảnh thành công: " + data.fileName);
+                clearSelection();
+                closeUploadModal();
+                await loadAllFolders();
+
+                if (uploadTargetFolder) {
+                    selectMode("folder", uploadTargetFolder);
+                } else {
+                    await loadGallery();
+                }
+            } catch (error) {
+                showToast(error.message, false);
+            } finally {
+                finishUpload();
+            }
+        };
+
+        xhr.onerror = () => {
+            showToast("Lỗi kết nối máy chủ", false);
+            finishUpload();
+        };
+
+        xhr.ontimeout = () => {
+            showToast("Hết thời gian chờ. Hãy kiểm tra thư viện trước khi tải lại.", false);
+            finishUpload();
+            loadGallery();
+        };
+
+        xhr.send(formData);
+    }
+
+    uploadBtn.addEventListener("click", uploadImage);
+
+    // ==========================================================
+    // LIGHTBOX
+    // ==========================================================
+
     function openImage(file) {
         activeModalFile = file;
         const fileId = encodeURIComponent(file.id);
         const imageUrl = "/api/images/" + fileId;
         const downloadUrl = "/api/download/" + fileId;
         const date = file.createdTime ? new Date(file.createdTime).toLocaleString("vi-VN") : "";
+        const folderLabel = file.folder ? ` · [${file.folder}]` : "";
 
         $("modalImage").src = imageUrl;
         $("modalName").textContent = file.name;
-        $("modalMeta").textContent = `${formatSize(file.size)}${date ? " · " + date : ""}`;
+        $("modalMeta").textContent = `${formatSize(file.size)}${folderLabel}${date ? " · " + date : ""}`;
         $("modalDownloadBtn").href = downloadUrl;
         $("modalDownloadBtn").download = file.name;
         $("imageModal").classList.add("open");
@@ -2200,7 +2618,10 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         if (event.target === $("imageModal")) closeImage();
     };
 
-    // Delete Modal
+    // ==========================================================
+    // DELETE MODAL
+    // ==========================================================
+
     function openDeleteDialog(file) {
         if (deleting) return;
         deletingFile = file;
@@ -2257,13 +2678,7 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
 
     $("confirmDeleteBtn").onclick = deleteImage;
 
-    folderInput.addEventListener("input", () => {
-        clearTimeout(folderTimer);
-        folderTimer = setTimeout(loadGallery, 350);
-    });
-
-    $("createFolderBtn").addEventListener("click", createFolder);
-
+    // Logout
     $("logoutBtn").addEventListener("click", async () => {
         try {
             await fetch("/api/logout", { method: "POST" });
@@ -2272,10 +2687,12 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         }
     });
 
+    // Keyboard Shortcuts
     document.addEventListener("keydown", event => {
         if (event.key === "Escape") {
             closeImage();
             closeDeleteDialog();
+            closeUploadModal();
         } else if ($("imageModal").classList.contains("open")) {
             if (event.key === "ArrowLeft") stepImage(-1);
             if (event.key === "ArrowRight") stepImage(1);
@@ -2302,8 +2719,9 @@ curl -X DELETE "BASE_URL/api/images/FILE_ID" \
         });
     });
 
-    // Init
+    // Initialization
     checkConnection();
+    loadAllFolders();
     loadGallery();
 </script>
 </body>
