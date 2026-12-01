@@ -13,6 +13,8 @@ API console trên server: `/docs`.
 - Upload video, ảnh, PDF, Word, Excel, PowerPoint, ZIP và các loại file khác.
 - Upload streaming trực tiếp lên Google Drive.
 - Bốn folder Drive độc lập: minh chứng, avatar, file dùng chung và file web.
+- Tạo cây thư mục con nhiều cấp trong từng nhóm.
+- Upload theo `folderId` hoặc đường dẫn folder.
 - Lấy metadata theo ID hoặc lấy toàn bộ file trong từng nhóm.
 - Stream nội dung inline và download file.
 - Chuyển file vào thùng rác Google Drive.
@@ -157,6 +159,8 @@ API cũng hỗ trợ query string:
 
 Không dùng API key thật trong mã nguồn frontend công khai. Query string có thể xuất hiện trong lịch sử trình duyệt, access log và công cụ phân tích; ưu tiên header khi client hỗ trợ.
 
+Riêng URL stream công khai `/api/v1/{group}/stream/{FILE_ID}` không yêu cầu API key và không làm lộ khóa.
+
 ## Nhóm lưu trữ v1
 
 | Nhóm | Định dạng | Upload | Lấy toàn bộ |
@@ -176,14 +180,58 @@ Mỗi nhóm có cùng bộ thao tác. Thay `{group}` bằng `minhchung`, `avatar
 
 | Method | Endpoint | Chức năng |
 |---|---|---|
+| POST | `/api/v1/{group}/create?folder=PATH` | Tạo folder một hoặc nhiều cấp |
 | POST | Endpoint upload của nhóm | Upload một file |
 | GET | `/api/v1/{group}/get?id=FILE_ID` | Lấy metadata một file |
 | GET | `/api/v1/get/{group}/all` | Lấy toàn bộ metadata trong nhóm |
-| GET | `/api/v1/{group}/stream?id=FILE_ID` | Stream inline |
+| GET | `/api/v1/{group}/stream/FILE_ID` | Stream công khai, không cần API key |
 | GET | `/api/v1/{group}/download?id=FILE_ID` | Download file |
 | DELETE | `/api/v1/{group}/delete?id=FILE_ID` | Chuyển file vào thùng rác |
 
 Upload minh chứng dùng `/api/v1/minhchung/upload`; upload avatar dùng `/api/v1/avatar/upload`; upload file và web lần lượt dùng `/api/v1/file/upload` và `/api/v1/web/upload`.
+
+API `/all` quét đệ quy toàn bộ folder con và mỗi item trả đúng `folderId`, `folderPath` cùng `storagePath`.
+
+## Tạo thư mục và upload theo folder
+
+Tạo một hoặc nhiều cấp thư mục:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/create?folder=2026/hoc-ky-1" \
+  -H "X-API-Key: YOUR_API_KEY"
+```
+
+Phản hồi trả `folderId` và đường dẫn:
+
+```json
+{
+  "success": true,
+  "folderId": "GOOGLE_DRIVE_FOLDER_ID",
+  "folderName": "hoc-ky-1",
+  "folderPath": "/2026/hoc-ky-1",
+  "storagePath": "/minhchung/2026/hoc-ky-1"
+}
+```
+
+Upload vào đúng thư mục vừa tạo:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/upload?folderId=GOOGLE_DRIVE_FOLDER_ID" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -F "file=@minh-chung.pdf"
+```
+
+Cũng có thể dùng đường dẫn đã tồn tại:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/upload?folder=2026%2Fhoc-ky-1" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -F "file=@minh-chung.pdf"
+```
+
+Nếu không truyền `folderId` hoặc `folder`, file được lưu vào folder gốc của nhóm.
+
+Server chỉ chấp nhận `folderId` thuộc cây của đúng nhóm. Đường dẫn hỗ trợ tối đa 20 cấp. Hiện chưa có endpoint xóa hoặc đổi tên folder.
 
 ## Ví dụ sử dụng
 
@@ -254,15 +302,23 @@ Xóa chỉ chuyển file vào thùng rác Google Drive, không xóa vĩnh viễn
   },
   "id": "GOOGLE_DRIVE_FILE_ID",
   "name": "minh-chung.pdf",
-  "folderName": "Minh chứng",
+  "storageName": "Minh chứng",
+  "storageFolderId": "GOOGLE_DRIVE_STORAGE_FOLDER_ID",
+  "folderId": "GOOGLE_DRIVE_FOLDER_ID",
+  "folderName": "hoc-ky-1",
+  "folderPath": "/2026/hoc-ky-1",
+  "storagePath": "/minhchung/2026/hoc-ky-1",
   "mimeType": "application/pdf",
   "sizeBytes": "1048576",
-  "streamUrl": "https://media.example.com/api/v1/minhchung/stream?id=...",
+  "streamId": "GOOGLE_DRIVE_FILE_ID",
+  "streamUrl": "https://media.example.com/api/v1/minhchung/stream/GOOGLE_DRIVE_FILE_ID",
   "downloadUrl": "https://media.example.com/api/v1/minhchung/download?id=..."
 }
 ```
 
 Metadata đầy đủ bao gồm tên, ID, folder, MIME type, kích thước, chiều rộng/cao và tỉ lệ ảnh, link stream/download, thời gian tạo/cập nhật và credit KZI.
+
+`streamUrl` có thể chia sẻ trực tiếp mà không lộ API key. Ai có link đều xem được file; muốn thu hồi link, hãy chuyển file vào thùng rác hoặc ra ngoài cây thư mục của nhóm.
 
 ## Giới hạn
 

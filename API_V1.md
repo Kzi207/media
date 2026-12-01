@@ -2,16 +2,18 @@
 
 API cung cấp upload, đọc metadata, liệt kê, stream, download và xóa file trên Google Drive. Dữ liệu được chia thành bốn nhóm cố định: minh chứng, avatar, file dùng chung và file dành riêng cho web.
 
+Phiên bản tài liệu này mô tả API có hỗ trợ cây thư mục con, upload theo `folderId` hoặc đường dẫn và liệt kê file đệ quy trong từng nhóm.
+
 Base URL khi chạy local:
 
 ```text
-http://localhost:3000
+http://media.khanhduy.id.vn
 ```
 
 Trang kiểm thử tương tác:
 
 ```text
-http://localhost:3000/docs
+http://media.khanhduy.id.vn/docs
 ```
 
 ## Bắt đầu nhanh
@@ -78,7 +80,7 @@ Content-Type: application/json
 }
 ```
 
-> Phản hồi metadata v1 chứa `streamUrl` và `downloadUrl` có API key trong query để có thể mở trực tiếp. Vì vậy không ghi toàn bộ phản hồi vào log công khai và không chia sẻ các URL này cho người không có quyền.
+`streamUrl` là link công khai theo ID riêng của file và không chứa API key. `downloadUrl` cũng không nhúng key nhưng endpoint download vẫn yêu cầu xác thực bằng header hoặc query.
 
 ## Nhóm lưu trữ
 
@@ -89,7 +91,7 @@ Content-Type: application/json
 | File dùng chung | `file` | Mọi loại file | `1tQy-fTHuBPS2sFWbo6yF606IrqHeI_Rl` |
 | File web | `web` | Mọi loại file | `1fMZSPwlNoQ_Dwovfok1l-HPsI7HjPC8Q` |
 
-Mỗi endpoint v1 chỉ thao tác với file nằm trực tiếp trong folder của nhóm. ID thuộc nhóm khác, file trong folder con hoặc file đã nằm trong thùng rác sẽ không được trả về.
+Mỗi nhóm v1 là một cây thư mục độc lập. API chỉ thao tác với file và folder nằm trong cây của đúng nhóm; ID thuộc nhóm khác hoặc file đã nằm trong thùng rác sẽ không được trả về.
 
 Nhóm minh chứng, file dùng chung và file web không dùng whitelist phần mở rộng. Một số định dạng thường dùng:
 
@@ -132,9 +134,14 @@ Upload thành công, lấy metadata theo ID và mỗi phần tử của API lấ
 | `fileId` | string | Alias của `id` |
 | `name` | string | Tên file trên Drive |
 | `fileName` | string | Alias của `name` |
-| `folderId` | string | Google Drive folder ID của nhóm |
-| `folderName` | string | Tên nhóm lưu trữ |
-| `folderUrl` | string | URL mở folder trên Google Drive |
+| `storage` | string | Khóa nhóm: `minhchung`, `avatar`, `file` hoặc `web` |
+| `storageName` | string | Tên hiển thị của nhóm lưu trữ |
+| `storageFolderId` | string | ID folder gốc của nhóm |
+| `folderId` | string | ID folder thực tế đang chứa file |
+| `folderName` | string | Tên folder thực tế đang chứa file |
+| `folderPath` | string | Đường dẫn tương đối trong nhóm, ví dụ `/2026/hoc-ky-1` |
+| `storagePath` | string | Đường dẫn gồm tên nhóm, ví dụ `/minhchung/2026/hoc-ky-1` |
+| `folderUrl` | string | URL mở folder thực tế trên Google Drive |
 | `mimeType` | string | MIME type của file |
 | `size` | string hoặc null | Kích thước byte do Google Drive trả về |
 | `sizeBytes` | string hoặc null | Alias rõ nghĩa của `size` |
@@ -143,8 +150,9 @@ Upload thành công, lấy metadata theo ID và mỗi phần tử của API lấ
 | `height` | number hoặc null | Chiều cao ảnh theo pixel |
 | `aspectRatio` | string hoặc null | Tỉ lệ rút gọn, ví dụ `16:9` |
 | `aspectRatioValue` | number hoặc null | Giá trị `width / height`, làm tròn bốn chữ số |
-| `streamUrl` | string | URL mở nội dung inline |
-| `downloadUrl` | string | URL tải file với `Content-Disposition: attachment` |
+| `streamId` | string | ID duy nhất dùng trong URL stream công khai |
+| `streamUrl` | string | URL stream công khai, không chứa API key |
+| `downloadUrl` | string | URL download không nhúng key; request vẫn phải xác thực |
 | `createdTime` | string hoặc null | Thời điểm tạo theo ISO 8601 |
 | `modifiedTime` | string hoặc null | Thời điểm cập nhật theo ISO 8601 |
 | `cre` | string | Giá trị credit `KZI` |
@@ -161,9 +169,14 @@ Ví dụ metadata:
   "fileId": "1AbCdEfGhIjKlMn",
   "name": "minh-chung.png",
   "fileName": "minh-chung.png",
-  "folderId": "1xpCmveMg18oLfjtgyq6ap-Jq94u3HUBB",
-  "folderName": "Minh chứng",
-  "folderUrl": "https://drive.google.com/drive/folders/1xpCmveMg18oLfjtgyq6ap-Jq94u3HUBB",
+  "storage": "minhchung",
+  "storageName": "Minh chứng",
+  "storageFolderId": "1xpCmveMg18oLfjtgyq6ap-Jq94u3HUBB",
+  "folderId": "1FolderAbCdEfGhIj",
+  "folderName": "hoc-ky-1",
+  "folderPath": "/2026/hoc-ky-1",
+  "storagePath": "/minhchung/2026/hoc-ky-1",
+  "folderUrl": "https://drive.google.com/drive/folders/1FolderAbCdEfGhIj",
   "mimeType": "image/png",
   "size": "245760",
   "sizeBytes": "245760",
@@ -172,8 +185,9 @@ Ví dụ metadata:
   "height": 1080,
   "aspectRatio": "16:9",
   "aspectRatioValue": 1.7778,
-  "streamUrl": "http://localhost:3000/api/v1/minhchung/stream?id=1AbCdEfGhIjKlMn&apikey=YOUR_API_KEY",
-  "downloadUrl": "http://localhost:3000/api/v1/minhchung/download?id=1AbCdEfGhIjKlMn&apikey=YOUR_API_KEY",
+  "streamId": "1AbCdEfGhIjKlMn",
+  "streamUrl": "http://localhost:3000/api/v1/minhchung/stream/1AbCdEfGhIjKlMn",
+  "downloadUrl": "http://localhost:3000/api/v1/minhchung/download?id=1AbCdEfGhIjKlMn",
   "createdTime": "2026-12-01T08:30:00.000Z",
   "modifiedTime": "2026-12-01T08:30:00.000Z",
   "cre": "KZI",
@@ -182,6 +196,68 @@ Ví dụ metadata:
 ```
 
 # Endpoint API v1
+
+## Tạo thư mục
+
+| Nhóm | Method | Endpoint khuyến nghị |
+|---|---|---|
+| Minh chứng | POST | `/api/v1/minhchung/create?folder=PATH` |
+| Avatar | POST | `/api/v1/avatar/create?folder=PATH` |
+| File dùng chung | POST | `/api/v1/file/create?folder=PATH` |
+| File web | POST | `/api/v1/web/create?folder=PATH` |
+
+`folder` là đường dẫn tương đối tính từ folder gốc của nhóm. API hỗ trợ nhiều cấp và tự tạo các cấp chưa tồn tại.
+
+Quy tắc đường dẫn:
+
+- Tối đa 20 cấp thư mục.
+- Dấu `/` phân tách các cấp, ví dụ `2026/hoc-ky-1`.
+- Không chấp nhận tên rỗng, `.`, `..`, dấu `\` hoặc ký tự điều khiển.
+- Tên `api` ở cấp đầu tiên được dành riêng.
+- Nếu một file đã dùng cùng tên tại vị trí cần tạo folder, API trả `409 Conflict`.
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/create?folder=2026/hoc-ky-1" \
+  -H "X-API-Key: YOUR_API_KEY"
+```
+
+Có thể gửi đường dẫn bằng JSON thay cho query:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/create" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"folder":"2026/hoc-ky-1"}'
+```
+
+Alias tương thích với cú pháp `folder=` trong path cũng được hỗ trợ:
+
+```text
+POST /api/v1/minhchung/create/folder=2026%2Fhoc-ky-1
+```
+
+Nên dùng query hoặc JSON vì dễ mã hóa dấu cách, dấu `/` và tiếng Việt chính xác hơn.
+
+Phản hồi:
+
+```json
+{
+  "success": true,
+  "id": "1FolderAbCdEfGhIj",
+  "folderId": "1FolderAbCdEfGhIj",
+  "folderName": "hoc-ky-1",
+  "folderPath": "/2026/hoc-ky-1",
+  "storagePath": "/minhchung/2026/hoc-ky-1",
+  "storage": "minhchung",
+  "storageName": "Minh chứng",
+  "storageFolderId": "1xpCmveMg18oLfjtgyq6ap-Jq94u3HUBB",
+  "folderUrl": "https://drive.google.com/drive/folders/1FolderAbCdEfGhIj"
+}
+```
+
+Nếu đường dẫn đã tồn tại, API trả lại cùng `folderId`; không tạo folder trùng tên.
+
+Hiện API chưa có endpoint xóa hoặc đổi tên folder. Có thể quản lý folder trực tiếp trên Google Drive; file đã nằm trong folder bị chuyển ra ngoài cây nhóm sẽ không còn được API v1 chấp nhận.
 
 ## Upload file
 
@@ -206,6 +282,17 @@ Content-Type: multipart/form-data; boundary=...
 
 Body gồm một file trong một trong các trường upload đã nêu ở phần quy ước.
 
+Để upload vào thư mục con, thêm một trong hai query parameter:
+
+| Query | Mô tả |
+|---|---|
+| `folderId` | ID folder nhận được từ API tạo thư mục |
+| `folder` | Đường dẫn folder đã tồn tại, ví dụ `2026/hoc-ky-1` |
+
+Nếu truyền đồng thời `folderId` và `folder`, cả hai phải trỏ đến cùng một thư mục. Nếu không truyền, file được upload vào folder gốc của nhóm.
+
+Server xác minh `folderId` thuộc cây thư mục của đúng nhóm trước khi upload. Không thể dùng `folderId` của nhóm khác hoặc một folder Drive nằm ngoài vùng quản lý.
+
 ### cURL
 
 ```bash
@@ -214,23 +301,75 @@ curl -X POST "http://localhost:3000/api/v1/file/upload" \
   -F "file=@bao-cao.pdf"
 ```
 
+Upload vào folder theo ID:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/upload?folderId=GOOGLE_DRIVE_FOLDER_ID" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -F "file=@minh-chung.pdf"
+```
+
+Upload vào folder theo đường dẫn:
+
+```bash
+curl -X POST "http://localhost:3000/api/v1/minhchung/upload?folder=2026%2Fhoc-ky-1" \
+  -H "X-API-Key: YOUR_API_KEY" \
+  -F "file=@minh-chung.pdf"
+```
+
 ### JavaScript
 
 ```js
 const form = new FormData();
 form.append("file", fileInput.files[0]);
 
-const response = await fetch("http://localhost:3000/api/v1/file/upload", {
+const folderId = "GOOGLE_DRIVE_FOLDER_ID";
+const response = await fetch(
+  `http://localhost:3000/api/v1/file/upload?folderId=${encodeURIComponent(folderId)}`,
+  {
   method: "POST",
   headers: {
     "X-API-Key": "YOUR_API_KEY"
   },
   body: form
-});
+  }
+);
 
 const result = await response.json();
 if (!response.ok) throw new Error(result.error);
 console.log(result);
+```
+
+Ví dụ JavaScript tạo folder rồi upload:
+
+```js
+const API_BASE = "http://localhost:3000";
+const headers = {
+  "X-API-Key": "YOUR_API_KEY",
+  "Content-Type": "application/json"
+};
+
+const folderResponse = await fetch(`${API_BASE}/api/v1/web/create`, {
+  method: "POST",
+  headers,
+  body: JSON.stringify({ folder: "assets/videos" })
+});
+const folder = await folderResponse.json();
+if (!folderResponse.ok) throw new Error(folder.error);
+
+const form = new FormData();
+form.append("file", fileInput.files[0]);
+
+const uploadResponse = await fetch(
+  `${API_BASE}/api/v1/web/upload?folderId=${encodeURIComponent(folder.folderId)}`,
+  {
+    method: "POST",
+    headers: { "X-API-Key": "YOUR_API_KEY" },
+    body: form
+  }
+);
+const uploaded = await uploadResponse.json();
+if (!uploadResponse.ok) throw new Error(uploaded.error);
 ```
 
 Không tự đặt header `Content-Type` khi gửi `FormData` trong trình duyệt; trình duyệt sẽ tự thêm boundary chính xác.
@@ -304,7 +443,7 @@ API tự đọc toàn bộ các trang kết quả từ Google Drive. `items` đ�
 
 Avatar chỉ trả JPEG, PNG, WEBP. Nhóm minh chứng, file và web trả mọi loại file, nhưng không trả folder.
 
-API chỉ liệt kê file nằm trực tiếp trong folder của nhóm; không quét đệ quy folder con.
+API quét đệ quy folder gốc và toàn bộ folder con, tối đa 20 cấp. Mỗi item trả đúng `folderId`, `folderPath` và `storagePath` của vị trí đang chứa file.
 
 ### Ví dụ
 
@@ -318,17 +457,23 @@ curl "http://localhost:3000/api/v1/get/web/all" \
 ```json
 {
   "success": true,
-  "folderId": "1fMZSPwlNoQ_Dwovfok1l-HPsI7HjPC8Q",
+      "storageFolderId": "1fMZSPwlNoQ_Dwovfok1l-HPsI7HjPC8Q",
+      "folderId": "1WebFolderAbCdEf",
   "folderName": "Web",
   "count": 2,
   "items": [
     {
       "id": "1AbCdEfGhIjKlMn",
       "name": "app.js",
+      "folderId": "1WebFolderAbCdEf",
+      "folderName": "assets",
+      "folderPath": "/assets",
+      "storagePath": "/web/assets",
       "mimeType": "text/javascript",
       "sizeBytes": "4096",
-      "streamUrl": "http://localhost:3000/api/v1/web/stream?id=1AbCdEfGhIjKlMn&apikey=YOUR_API_KEY",
-      "downloadUrl": "http://localhost:3000/api/v1/web/download?id=1AbCdEfGhIjKlMn&apikey=YOUR_API_KEY"
+      "streamId": "1AbCdEfGhIjKlMn",
+      "streamUrl": "http://localhost:3000/api/v1/web/stream/1AbCdEfGhIjKlMn",
+      "downloadUrl": "http://localhost:3000/api/v1/web/download?id=1AbCdEfGhIjKlMn"
     }
   ]
 }
@@ -338,12 +483,16 @@ Khi folder trống, API vẫn trả `200 OK`, `count: 0` và `items: []`.
 
 ## Stream file
 
-| Nhóm | Method | Endpoint |
+| Nhóm | Method | Endpoint công khai |
 |---|---|---|
-| Minh chứng | GET | `/api/v1/minhchung/stream?id=FILE_ID` |
-| Avatar | GET | `/api/v1/avatar/stream?id=FILE_ID` |
-| File dùng chung | GET | `/api/v1/file/stream?id=FILE_ID` |
-| File web | GET | `/api/v1/web/stream?id=FILE_ID` |
+| Minh chứng | GET | `/api/v1/minhchung/stream/FILE_ID` |
+| Avatar | GET | `/api/v1/avatar/stream/FILE_ID` |
+| File dùng chung | GET | `/api/v1/file/stream/FILE_ID` |
+| File web | GET | `/api/v1/web/stream/FILE_ID` |
+
+Các endpoint trên không yêu cầu `apikey`. ID Google Drive đủ dài và khó đoán, hoạt động như mã chia sẻ của file. Bất kỳ ai có URL đều có thể xem nội dung, vì vậy chỉ chia sẻ URL cho đúng đối tượng.
+
+Endpoint cũ `/api/v1/{group}/stream?id=FILE_ID` vẫn được giữ để tương thích và vẫn yêu cầu API key.
 
 Endpoint trả dữ liệu nhị phân với MIME type gốc và:
 
@@ -357,12 +506,12 @@ Ví dụ hiển thị ảnh:
 
 ```html
 <img
-  src="http://localhost:3000/api/v1/avatar/stream?id=FILE_ID&apikey=YOUR_API_KEY"
+  src="http://localhost:3000/api/v1/avatar/stream/FILE_ID"
   alt="Avatar"
 >
 ```
 
-Khi có thể, nên tải bằng `fetch` và gửi `X-API-Key` thay vì đặt key trong HTML.
+Để thu hồi link stream, chuyển file vào thùng rác hoặc di chuyển file ra ngoài cây thư mục của nhóm. API hiện không tạo token stream có thời hạn riêng.
 
 ## Download file
 
@@ -710,29 +859,33 @@ Với Vercel, cấu hình các biến môi trường cho cả Production và Pre
 
 | Method | Endpoint | Chức năng |
 |---|---|---|
+| POST | `/api/v1/minhchung/create?folder=...` | Tạo thư mục minh chứng |
 | POST | `/api/v1/minhchung/upload` | Upload minh chứng |
 | GET | `/api/v1/minhchung/get?id=...` | Metadata một minh chứng |
 | GET | `/api/v1/get/minhchung/all` | Tất cả minh chứng |
-| GET | `/api/v1/minhchung/stream?id=...` | Stream minh chứng |
+| GET | `/api/v1/minhchung/stream/:id` | Stream minh chứng công khai |
 | GET | `/api/v1/minhchung/download?id=...` | Download minh chứng |
 | DELETE | `/api/v1/minhchung/delete?id=...` | Xóa minh chứng |
+| POST | `/api/v1/avatar/create?folder=...` | Tạo thư mục avatar |
 | POST | `/api/v1/minhchung/avatar` | Upload avatar |
 | POST | `/api/v1/avatar/upload` | Upload avatar alias |
 | GET | `/api/v1/avatar/get?id=...` | Metadata một avatar |
 | GET | `/api/v1/get/avatar/all` | Tất cả avatar |
-| GET | `/api/v1/avatar/stream?id=...` | Stream avatar |
+| GET | `/api/v1/avatar/stream/:id` | Stream avatar công khai |
 | GET | `/api/v1/avatar/download?id=...` | Download avatar |
 | DELETE | `/api/v1/avatar/delete?id=...` | Xóa avatar |
+| POST | `/api/v1/file/create?folder=...` | Tạo thư mục file dùng chung |
 | POST | `/api/v1/file/upload` | Upload file dùng chung |
 | GET | `/api/v1/file/get?id=...` | Metadata một file dùng chung |
 | GET | `/api/v1/get/file/all` | Tất cả file dùng chung |
-| GET | `/api/v1/file/stream?id=...` | Stream file dùng chung |
+| GET | `/api/v1/file/stream/:id` | Stream file dùng chung công khai |
 | GET | `/api/v1/file/download?id=...` | Download file dùng chung |
 | DELETE | `/api/v1/file/delete?id=...` | Xóa file dùng chung |
+| POST | `/api/v1/web/create?folder=...` | Tạo thư mục file web |
 | POST | `/api/v1/web/upload` | Upload file web |
 | GET | `/api/v1/web/get?id=...` | Metadata một file web |
 | GET | `/api/v1/get/web/all` | Tất cả file web |
-| GET | `/api/v1/web/stream?id=...` | Stream file web |
+| GET | `/api/v1/web/stream/:id` | Stream file web công khai |
 | GET | `/api/v1/web/download?id=...` | Download file web |
 | DELETE | `/api/v1/web/delete?id=...` | Xóa file web |
 | GET | `/api` | Danh sách API |

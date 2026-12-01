@@ -73,6 +73,7 @@ const V1_STORAGE = {
 for (const storage of Object.values(V1_STORAGE)) {
     storage.getPath = `/api/v1/${storage.key}/get`;
     storage.allPath = `/api/v1/get/${storage.key}/all`;
+    storage.createPath = `/api/v1/${storage.key}/create`;
     storage.deletePath = `/api/v1/${storage.key}/delete`;
     storage.streamPath = `/api/v1/${storage.key}/stream`;
     storage.downloadPath = `/api/v1/${storage.key}/download`;
@@ -161,6 +162,7 @@ app.set("trust proxy", "loopback");
 const rateBuckets = new Map();
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT = 120;
+const PUBLIC_V1_STREAM_PATH = /^\/api\/v1\/(minhchung|avatar|file|web)\/stream\/[A-Za-z0-9_-]{10,}$/;
 let initializationPromise;
 
 function ensureInitialized() {
@@ -224,6 +226,23 @@ function sameSecret(actual, expected) {
 function requestApiKey(req) {
     const queryKey = typeof req.query?.apikey === "string" ? req.query.apikey : "";
     return req.get("x-api-key") || queryKey;
+}
+
+function requestBaseUrl(req) {
+    if (process.env.PUBLIC_BASE_URL || VERCEL_DEPLOYMENT_HOST) return BASE_URL;
+
+    const forwardedHost = String(req.get("x-forwarded-host") || "")
+        .split(",")[0]
+        .trim();
+    const host = forwardedHost || String(req.get("host") || "").trim();
+    const forwardedProto = String(req.get("x-forwarded-proto") || "")
+        .split(",")[0]
+        .trim();
+    const protocol = forwardedProto || req.protocol || "http";
+
+    if (!/^[A-Za-z0-9.-]+(?::\d+)?$/.test(host)) return BASE_URL;
+    if (!/^https?$/.test(protocol)) return BASE_URL;
+    return `${protocol}://${host}`;
 }
 
 function isAdminKey(req) {
@@ -335,7 +354,10 @@ app.use(async (req, res, next) => {
         res.setHeader("RateLimit-Remaining", "unlimited");
     }
 
-    if (["/", "/docs", "/api-docs.html", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path)) {
+    if (
+        ["/", "/docs", "/api-docs.html", "/home-image", "/favicon.png", "/cuaa.png"].includes(req.path) ||
+        PUBLIC_V1_STREAM_PATH.test(req.path)
+    ) {
         return next();
     }
 
@@ -855,12 +877,20 @@ function requestFile(req) {
         req.files?.avatar?.[0];
 }
 
-function requiredV1Id(req) {
-    const id = typeof req.query.id === "string" ? req.query.id.trim() : "";
+function validatedV1Id(value) {
+    const id = typeof value === "string" ? value.trim() : "";
     if (!/^[A-Za-z0-9_-]{10,}$/.test(id)) {
         throw fail(400, "Thiếu id hoặc id Google Drive không hợp lệ");
     }
     return id;
+}
+
+function requiredV1Id(req) {
+    return validatedV1Id(req.query.id);
+}
+
+function requiredV1PathId(req) {
+    return validatedV1Id(req.params.id);
 }
 
 function greatestCommonDivisor(a, b) {
@@ -895,31 +925,102 @@ function sizeLabel(size) {
     return `${value.toFixed(value >= 10 ? 1 : 2)} ${unit}`;
 }
 
-function describeV1Item(file, storage, apiKey = "") {
+function describeV1Item(file, storage, location = null, baseUrl = BASE_URL) {
     const encodedId = encodeURIComponent(file.id);
-    const encodedApiKey = encodeURIComponent(apiKey);
-    const authQuery = encodedApiKey ? `&apikey=${encodedApiKey}` : "";
     const dimensions = imageDimensions(file);
+    const folder = location || { id: storage.folderId, parts: [] };
+    const folderPath = folder.parts.length ? `/${folder.parts.join("/")}` : "/";
     return {
         id: file.id,
         fileId: file.id,
         name: file.name,
         fileName: file.name,
-        folderId: storage.folderId,
-        folderName: storage.label,
-        folderUrl: `https://drive.google.com/drive/folders/${storage.folderId}`,
+        storage: storage.key,
+        storageName: storage.label,
+        storageFolderId: storage.folderId,
+        folderId: folder.id,
+        folderName: folder.parts.at(-1) || storage.label,
+        folderPath,
+        storagePath: `/${storage.key}${folderPath === "/" ? "" : folderPath}`,
+        folderUrl: `https://drive.google.com/drive/folders/${folder.id}`,
         mimeType: file.mimeType || "application/octet-stream",
         size: file.size || null,
         sizeBytes: file.size || null,
         sizeText: sizeLabel(file.size),
         ...dimensions,
-        streamUrl: `${BASE_URL}${storage.streamPath}?id=${encodedId}${authQuery}`,
-        downloadUrl: `${BASE_URL}${storage.downloadPath}?id=${encodedId}${authQuery}`,
+        streamId: file.id,
+        streamUrl: `${baseUrl}${storage.streamPath}/${encodedId}`,
+        downloadUrl: `${baseUrl}${storage.downloadPath}?id=${encodedId}`,
         createdTime: file.createdTime || null,
         modifiedTime: file.modifiedTime || null,
         cre: "KZI",
         credit: "KZI"
     };
+}
+
+async function v1ManagedFolder(storage, id) {
+    if (id === storage.folderId) {
+        return { id: storage.folderId, parts: [] };
+    }
+
+    const parts = [];
+    const seen = new Set();
+    let currentId = id;
+
+    while (currentId && parts.length < MAX_DEPTH) {
+        if (seen.has(currentId)) break;
+        seen.add(currentId);
+
+        const { data: folder } = await drive.files.get({
+            fileId: currentId,
+            fields: "id,name,mimeType,parents,trashed"
+        });
+        if (folder.trashed || folder.mimeType !== FOLDER) break;
+
+        parts.unshift(folder.name);
+        const parentId = folder.parents?.[0];
+        if (parentId === storage.folderId) {
+            return { id, parts };
+        }
+        currentId = parentId;
+    }
+
+    throw fail(404, `Không tìm thấy thư mục trong nhóm ${storage.label}`);
+}
+
+async function resolveV1Folder(storage, parts, create = false) {
+    let id = storage.folderId;
+    for (const name of parts) {
+        id = await childFolder(id, name, create);
+    }
+    return { id, parts };
+}
+
+async function v1UploadDestination(req, storage) {
+    const requestedId = typeof req.query.folderId === "string"
+        ? req.query.folderId.trim()
+        : "";
+    const requestedPath = typeof req.query.folder === "string"
+        ? req.query.folder
+        : "";
+
+    if (requestedId && !/^[A-Za-z0-9_-]{10,}$/.test(requestedId)) {
+        throw fail(400, "folderId Google Drive không hợp lệ");
+    }
+
+    const byId = requestedId
+        ? await v1ManagedFolder(storage, requestedId)
+        : null;
+    const pathParts = requestedPath ? folderParts(requestedPath) : [];
+    const byPath = pathParts.length
+        ? await resolveV1Folder(storage, pathParts, false)
+        : null;
+
+    if (byId && byPath && byId.id !== byPath.id) {
+        throw fail(400, "folderId và folder không trỏ đến cùng một thư mục");
+    }
+
+    return byId || byPath || { id: storage.folderId, parts: [] };
 }
 
 async function v1ManagedItem(storage, id) {
@@ -931,16 +1032,18 @@ async function v1ManagedItem(storage, id) {
     if (
         file.trashed ||
         file.mimeType === FOLDER ||
-        !file.parents?.includes(storage.folderId)
+        !file.parents?.[0]
     ) {
         throw fail(404, `Không tìm thấy tệp trong thư mục ${storage.label}`);
     }
+
+    const location = await v1ManagedFolder(storage, file.parents[0]);
 
     if (storage.imageOnly && !TYPES.includes(file.mimeType)) {
         throw fail(404, `Không tìm thấy ảnh trong thư mục ${storage.label}`);
     }
 
-    return file;
+    return { file, location };
 }
 
 async function saveItemMetadata(file, folderPath) {
@@ -1027,7 +1130,7 @@ async function trashQuietly(fileId) {
     }
 }
 
-async function uploadV1StreamToDrive(req, fileStream, info, storage) {
+async function uploadV1StreamToDrive(req, fileStream, info, storage, destination) {
     let driveBody;
     let limitError;
     const onLimit = () => {
@@ -1039,8 +1142,8 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage) {
     try {
         const name = safeName(path.win32.basename(info.filename || ""));
 
-        return await locked(JSON.stringify([storage.folderId, name]), async () => {
-            if (await findChild(storage.folderId, name)) {
+        return await locked(JSON.stringify([destination.id, name]), async () => {
+            if (await findChild(destination.id, name)) {
                 throw fail(409, "Tên tệp đã tồn tại trong thư mục. Hãy đổi tên tệp.");
             }
 
@@ -1061,7 +1164,7 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage) {
             fileStream.once("error", error => driveBody.destroy(error));
 
             const uploadPromise = drive.files.create({
-                requestBody: { name, parents: [storage.folderId] },
+                requestBody: { name, parents: [destination.id] },
                 media: { mimeType, body: driveBody },
                 fields: FILE_FIELDS
             });
@@ -1090,7 +1193,7 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage) {
     }
 }
 
-function receiveV1Stream(req, storage) {
+function receiveV1Stream(req, storage, destination) {
     const fileSize = isAdminKey(req) ? ADMIN_UPLOAD_LIMIT : REGULAR_UPLOAD_LIMIT;
     let parser;
     try {
@@ -1128,7 +1231,7 @@ function receiveV1Stream(req, storage) {
             }
 
             fileSeen = true;
-            fileTask = uploadV1StreamToDrive(req, fileStream, info, storage);
+            fileTask = uploadV1StreamToDrive(req, fileStream, info, storage, destination);
         });
 
         parser.once("filesLimit", () => {
@@ -1170,13 +1273,19 @@ function receiveV1Stream(req, storage) {
 
 async function uploadV1Item(req, res, storage) {
     const startedAt = Date.now();
-    const file = await receiveV1Stream(req, storage);
+    const destination = await v1UploadDestination(req, storage);
+    const file = await receiveV1Stream(req, storage, destination);
     const driveCompletedAt = Date.now();
 
     await Promise.all([
-        saveItemMetadata(file, `v1/${storage.key}`),
+        saveItemMetadata(
+            file,
+            ["v1", storage.key, ...destination.parts].join("/")
+        ),
         audit(req, `${storage.key}.upload`, file.id, {
-            folderId: storage.folderId,
+            storageFolderId: storage.folderId,
+            folderId: destination.id,
+            folderPath: destination.parts.join("/"),
             fileName: file.name,
             mimeType: file.mimeType,
             uploadMode: "stream"
@@ -1198,8 +1307,76 @@ async function uploadV1Item(req, res, storage) {
             averageMbps,
             bufferBytes: STREAM_HIGH_WATER_MARK
         },
-        ...describeV1Item(file, storage, requestApiKey(req))
+        ...describeV1Item(file, storage, destination, requestBaseUrl(req))
     });
+}
+
+async function createV1Folder(req, res, storage, pathOverride = "") {
+    const requestedPath = pathOverride ||
+        (typeof req.query.folder === "string" ? req.query.folder : "") ||
+        (typeof req.body?.folder === "string" ? req.body.folder : "");
+    const parts = folderParts(requestedPath);
+    if (!parts.length) {
+        throw fail(400, "Chưa nhập đường dẫn thư mục trong trường folder");
+    }
+
+    const folder = await resolveV1Folder(storage, parts, true);
+    const folderPath = parts.join("/");
+    await Promise.all([
+        pool.query(
+            `INSERT INTO drive_folders (drive_id, path) VALUES ($1, $2)
+             ON CONFLICT (drive_id) DO UPDATE SET path = EXCLUDED.path`,
+            [folder.id, `v1/${storage.key}/${folderPath}`]
+        ),
+        audit(req, `${storage.key}.folder.create`, folder.id, {
+            storageFolderId: storage.folderId,
+            folderPath
+        })
+    ]);
+
+    res.json({
+        success: true,
+        id: folder.id,
+        folderId: folder.id,
+        folderName: parts.at(-1),
+        folderPath: `/${folderPath}`,
+        storagePath: `/${storage.key}/${folderPath}`,
+        storage: storage.key,
+        storageName: storage.label,
+        storageFolderId: storage.folderId,
+        folderUrl: `https://drive.google.com/drive/folders/${folder.id}`
+    });
+}
+
+async function listV1ItemsRecursive(storage, baseUrl) {
+    const queue = [{ id: storage.folderId, parts: [] }];
+    const items = [];
+
+    while (queue.length) {
+        const location = queue.shift();
+        const children = await listAll(
+            `${quote(location.id)} in parents and trashed = false`
+        );
+
+        for (const child of children) {
+            if (child.mimeType === FOLDER) {
+                if (location.parts.length < MAX_DEPTH) {
+                    queue.push({
+                        id: child.id,
+                        parts: [...location.parts, child.name]
+                    });
+                }
+                continue;
+            }
+            if (storage.imageOnly && !TYPES.includes(child.mimeType)) continue;
+            items.push(describeV1Item(child, storage, location, baseUrl));
+        }
+    }
+
+    items.sort((left, right) =>
+        (right.createdTime || "").localeCompare(left.createdTime || "")
+    );
+    return items;
 }
 
 function registerV1StorageRoutes(storage) {
@@ -1207,26 +1384,28 @@ function registerV1StorageRoutes(storage) {
         app.post(uploadPath, (req, res) => uploadV1Item(req, res, storage));
     }
 
+    app.post(storage.createPath, (req, res) =>
+        createV1Folder(req, res, storage)
+    );
+    app.post(`${storage.createPath}/folder`, (req, res) =>
+        createV1Folder(req, res, storage)
+    );
+    app.post(
+        new RegExp(`^${storage.createPath}/folder=(.+)$`),
+        (req, res) => createV1Folder(req, res, storage, req.params[0])
+    );
+
     app.get(storage.getPath, async (req, res) => {
-        const file = await v1ManagedItem(storage, requiredV1Id(req));
+        const { file, location } = await v1ManagedItem(storage, requiredV1Id(req));
         res.setHeader("Cache-Control", "private, no-store");
         res.json({
             success: true,
-            ...describeV1Item(file, storage, requestApiKey(req))
+            ...describeV1Item(file, storage, location, requestBaseUrl(req))
         });
     });
 
     app.get(storage.allPath, async (req, res) => {
-        const children = await listAll(
-            `${quote(storage.folderId)} in parents and trashed = false`
-        );
-        const files = children
-            .filter(file => file.mimeType !== FOLDER)
-            .filter(file => !storage.imageOnly || TYPES.includes(file.mimeType))
-            .sort((left, right) =>
-                (right.createdTime || "").localeCompare(left.createdTime || "")
-            )
-            .map(file => describeV1Item(file, storage, requestApiKey(req)));
+        const files = await listV1ItemsRecursive(storage, requestBaseUrl(req));
 
         res.setHeader("Cache-Control", "private, no-store");
         res.json({
@@ -1239,18 +1418,28 @@ function registerV1StorageRoutes(storage) {
     });
 
     app.get(storage.streamPath, async (req, res) => {
-        const file = await v1ManagedItem(storage, requiredV1Id(req));
+        const { file } = await v1ManagedItem(storage, requiredV1Id(req));
+        await streamImage(file, res);
+    });
+
+    app.get(`${storage.streamPath}/:id`, async (req, res) => {
+        const { file } = await v1ManagedItem(storage, requiredV1PathId(req));
         await streamImage(file, res);
     });
 
     app.get(storage.downloadPath, async (req, res) => {
-        const file = await v1ManagedItem(storage, requiredV1Id(req));
+        const { file } = await v1ManagedItem(storage, requiredV1Id(req));
         await streamImage(file, res, true);
     });
 
     app.delete(storage.deletePath, async (req, res) => {
-        const file = await v1ManagedItem(storage, requiredV1Id(req));
-        const metadata = describeV1Item(file, storage, requestApiKey(req));
+        const { file, location } = await v1ManagedItem(storage, requiredV1Id(req));
+        const metadata = describeV1Item(
+            file,
+            storage,
+            location,
+            requestBaseUrl(req)
+        );
 
         await drive.files.update({
             fileId: file.id,
@@ -1265,7 +1454,9 @@ function registerV1StorageRoutes(storage) {
             [file.id]
         );
         await audit(req, `${storage.key}.delete`, file.id, {
-            folderId: storage.folderId,
+            storageFolderId: storage.folderId,
+            folderId: location.id,
+            folderPath: location.parts.join("/"),
             fileName: file.name
         });
 
@@ -1292,13 +1483,19 @@ app.get("/api", (req, res) => {
 
         endpoints: [
 
+            "POST /api/v1/minhchung/create?folder=...",
+
             "POST /api/v1/minhchung/upload",
 
             "GET /api/v1/minhchung/get?id=...",
 
             "GET /api/v1/get/minhchung/all",
 
+            "GET /api/v1/minhchung/stream/:id (public)",
+
             "DELETE /api/v1/minhchung/delete?id=...",
+
+            "POST /api/v1/avatar/create?folder=...",
 
             "POST /api/v1/minhchung/avatar",
 
@@ -1306,7 +1503,11 @@ app.get("/api", (req, res) => {
 
             "GET /api/v1/get/avatar/all",
 
+            "GET /api/v1/avatar/stream/:id (public)",
+
             "DELETE /api/v1/avatar/delete?id=...",
+
+            "POST /api/v1/file/create?folder=...",
 
             "POST /api/v1/file/upload",
 
@@ -1314,13 +1515,19 @@ app.get("/api", (req, res) => {
 
             "GET /api/v1/get/file/all",
 
+            "GET /api/v1/file/stream/:id (public)",
+
             "DELETE /api/v1/file/delete?id=...",
+
+            "POST /api/v1/web/create?folder=...",
 
             "POST /api/v1/web/upload",
 
             "GET /api/v1/web/get?id=...",
 
             "GET /api/v1/get/web/all",
+
+            "GET /api/v1/web/stream/:id (public)",
 
             "DELETE /api/v1/web/delete?id=...",
 
