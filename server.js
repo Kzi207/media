@@ -110,8 +110,13 @@ const TYPES = [
 ];
 
 const MAX_DEPTH = 20;
-const REGULAR_UPLOAD_LIMIT = 25 * 1024 * 1024;
-const ADMIN_UPLOAD_LIMIT = 1024 * 1024 * 1024;
+const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
+const REGULAR_UPLOAD_LIMIT = MAX_UPLOAD_BYTES;
+const ADMIN_UPLOAD_LIMIT = MAX_UPLOAD_BYTES;
+// JSON is only used for folder/metadata requests. Keep it configurable for
+// clients that still send a small base64 payload, while file uploads should
+// always use multipart/form-data so the server can stream them to Drive.
+const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || "100mb";
 const STREAM_HIGH_WATER_MARK = Math.min(
     8 * 1024 * 1024,
     Math.max(64 * 1024, Number(process.env.UPLOAD_STREAM_BUFFER_BYTES) || 1024 * 1024)
@@ -281,7 +286,7 @@ function consume(store, key, windowMs) {
 }
 
 app.use(express.json({
-    limit: "10mb"
+    limit: JSON_BODY_LIMIT
 }));
 
 app.use((req, res, next) => {
@@ -302,7 +307,7 @@ app.use((req, res, next) => {
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
     res.setHeader(
         "Access-Control-Allow-Headers",
-        "Content-Type, X-API-Key"
+        "Content-Type, X-API-Key, Range"
     );
     res.setHeader(
         "Access-Control-Expose-Headers",
@@ -653,7 +658,7 @@ const uploadAdmin = multer({
     storage: multer.memoryStorage(),
     limits: {
         fileSize: ADMIN_UPLOAD_LIMIT,
-        files: 10,
+        files: 1,
         fields: 50,
         parts: 60
     }
@@ -1124,9 +1129,7 @@ async function saveItemMetadata(file, folderPath) {
 }
 
 function uploadLimitMessage(req) {
-    return isAdminKey(req)
-        ? "Tệp vượt quá giới hạn tải lên của Admin (1 GB)"
-        : "Tệp vượt quá giới hạn tải lên (25 MB). Vui lòng dùng api_key_admin để tải tệp lớn.";
+    return `Tệp vượt quá giới hạn tải lên (2 GiB cho mỗi file).`;
 }
 
 function readStreamPrefix(stream, minimumBytes = 12) {
@@ -2136,9 +2139,8 @@ app.use((err, req, res, next) => {
             : 500;
 
     const isLimitFileSize = err instanceof multer.MulterError && err.code === "LIMIT_FILE_SIZE";
-    const fileLimitMsg = isAdminKey(req)
-        ? "Tệp vượt quá giới hạn tải lên của Admin (1 GB)"
-        : "Tệp vượt quá giới hạn tải lên (25 MB). Vui lòng dùng api_key_admin để tải tệp lớn.";
+    const fileLimitMsg = "Tệp vượt quá giới hạn tải lên (2 GiB cho mỗi file).";
+    const isJsonBodyLimit = err.type === "entity.too.large";
 
     const messages = {
 
@@ -2150,7 +2152,11 @@ app.use((err, req, res, next) => {
 
         404: "Không tìm thấy",
 
-        413: isLimitFileSize ? fileLimitMsg : "Tệp quá lớn",
+        413: isLimitFileSize
+            ? fileLimitMsg
+            : isJsonBodyLimit
+                ? `Request JSON vượt quá giới hạn ${JSON_BODY_LIMIT}. Hãy upload bằng multipart/form-data.`
+                : "Tệp quá lớn",
 
         429: "Vượt hạn mức API"
     };

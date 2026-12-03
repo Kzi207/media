@@ -333,10 +333,10 @@ Stream hỗ trợ `Range`, trả `206 Partial Content`, `Accept-Ranges: bytes`, 
 
 ## Giới hạn
 
-| Loại khóa | Upload tối đa | Rate limit |
+| Loại khóa | Upload tối đa mỗi file | Rate limit |
 |---|---:|---:|
-| API key thường | 25 MiB/file | 120 request/phút/IP |
-| API key quản trị | 1 GiB/file | Không giới hạn bởi ứng dụng |
+| API key thường | 2 GiB/file | 120 request/phút/IP |
+| API key quản trị | 2 GiB/file | Không giới hạn bởi ứng dụng |
 
 Mỗi request v1 chỉ upload một file. File trùng tên trong cùng folder trả `409 Conflict`; server không tự ghi đè.
 
@@ -450,7 +450,7 @@ npm start
 
 ### Upload trả 413
 
-File đã vượt 25 MiB với key thường hoặc vượt giới hạn của nền tảng triển khai. Dùng `api_key_admin` cho giới hạn ứng dụng 1 GiB và kiểm tra cấu hình proxy/serverless.
+File đã vượt 2 GiB hoặc vượt giới hạn của nền tảng triển khai/proxy/serverless. Cả API key thường và API key quản trị đều có giới hạn ứng dụng 2 GiB mỗi file.
 
 ### Trình duyệt báo lỗi CORS
 

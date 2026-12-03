@@ -26,7 +26,7 @@
     </section>
     <section class="intro">
       <strong>Quy ước chung</strong>
-      <ul><li>API chấp nhận header <code>X-API-Key</code> hoặc query <code>apikey</code>; nên dùng header trong production.</li><li>URL <code>/api/v1/{group}/stream/{FILE_ID}</code> là link công khai, không cần API key.</li><li>Upload thường giới hạn 25 MB; API v1 stream trực tiếp sang Drive để không giữ toàn bộ file trong RAM.</li><li>Mỗi nhóm hỗ trợ cây thư mục con; upload có thể chọn <code>folderId</code> hoặc đường dẫn <code>folder</code>.</li><li>Lỗi trả JSON dạng <code>{ "success": false, "error": "..." }</code>. Giới hạn mặc định: 120 request/phút/IP.</li></ul>
+      <ul><li>API chấp nhận header <code>X-API-Key</code> hoặc query <code>apikey</code>; nên dùng header trong production.</li><li>URL <code>/api/v1/{group}/stream/{FILE_ID}</code> là link công khai, không cần API key.</li><li>Upload tối đa 2 GiB cho mỗi file; API v1 stream trực tiếp sang Drive để không giữ toàn bộ file trong RAM.</li><li>Mỗi nhóm hỗ trợ cây thư mục con; upload có thể chọn <code>folderId</code> hoặc đường dẫn <code>folder</code>.</li><li>Lỗi trả JSON dạng <code>{ "success": false, "error": "..." }</code>. Giới hạn mặc định: 120 request/phút/IP.</li></ul>
     </section>
     <h2 class="section-title">Endpoints</h2>
     <div id="endpoints"></div>
@@ -62,7 +62,7 @@ const apiList=[
  {id:'v1-web-delete',method:'DELETE',path:'/api/v1/web/delete',title:'Xóa file web',desc:'Chuyển file web vào thùng rác Google Drive.',danger:true,fields:[['id','File ID','text','']]},
  {id:'create-folder',method:'POST',path:'/api/folders',title:'Tạo thư mục',desc:'Tạo đường dẫn thư mục nếu chưa tồn tại; nếu đã có thì trả lại thư mục đó.',body:'json',fields:[['folder','Đường dẫn thư mục','text','documents/2026']]},
  {id:'folders',method:'GET',path:'/api/folders',title:'Liệt kê thư mục',desc:'Liệt kê thư mục con trực tiếp hoặc toàn bộ cây thư mục.',fields:[['folder','Thư mục cha (query)','text',''],['all','Liệt kê tất cả','select','false']]},
- {id:'upload',method:'POST',path:'/api/upload',title:'Upload tệp',desc:'Upload mọi loại tệp. Tự tạo thư mục đích; không cho phép trùng tên trong cùng thư mục.',body:'form',fields:[['folder','Thư mục đích','text','documents'],['file','Tệp (tối đa 25 MB)','file','']]},
+ {id:'upload',method:'POST',path:'/api/upload',title:'Upload tệp',desc:'Upload mọi loại tệp, tối đa 2 GiB/file. Tự tạo thư mục đích; không cho phép trùng tên trong cùng thư mục.',body:'form',fields:[['folder','Thư mục đích','text','documents'],['file','Tệp (tối đa 2 GiB)','file','']]},
  {id:'gallery',method:'GET',path:'/api/gallery',title:'Danh sách ảnh',desc:'Liệt kê ảnh trong một thư mục hoặc đệ quy toàn bộ thư mục.',fields:[['folder','Thư mục','text',''],['all','Liệt kê tất cả','select','false']]},
  {id:'file-info',method:'GET',path:'/api/files/:id/info',title:'Metadata tệp',desc:'Lấy metadata của mọi loại tệp theo Google Drive ID.',fields:[['id','File ID','text','']]},
  {id:'file-stream',method:'GET',path:'/api/files/:id',title:'Mở nội dung tệp',desc:'Stream nội dung tệp trực tiếp; ảnh sẽ được hiển thị trong phần kết quả.',binary:true,fields:[['id','File ID','text','']]},

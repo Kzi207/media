@@ -64,7 +64,7 @@ Ví dụ:
 curl "http://localhost:3000/api/health?apikey=YOUR_API_KEY"
 ```
 
-Server chấp nhận khóa thường từ `api_key` và, nếu được cấu hình, khóa quản trị từ `api_key_admin`. Khóa quản trị không bị giới hạn request và được upload file tối đa 1 GiB.
+Server chấp nhận khóa thường từ `api_key` và, nếu được cấu hình, khóa quản trị từ `api_key_admin`. Cả hai loại khóa đều được upload tối đa 2 GiB cho mỗi file; khóa quản trị không bị giới hạn bởi rate limiter của ứng dụng.
 
 Nếu thiếu hoặc sai khóa:
 
@@ -114,10 +114,10 @@ Upload sử dụng `multipart/form-data`. Các tên trường file được hỗ
 
 Mỗi request chỉ được gửi một file. Tên file không được rỗng, không được là `.` hoặc `..`, và không được chứa `/`, `\` hoặc ký tự điều khiển.
 
-| Loại API key | Dung lượng tối đa | Rate limit |
+| Loại API key | Dung lượng tối đa mỗi file | Rate limit |
 |---|---:|---:|
-| `api_key` | 25 MiB mỗi file | 120 request/phút/IP |
-| `api_key_admin` | 1 GiB mỗi file | Không giới hạn bởi rate limiter của ứng dụng |
+| `api_key` | 2 GiB | 120 request/phút/IP |
+| `api_key_admin` | 2 GiB | Không giới hạn bởi rate limiter của ứng dụng |
 
 Upload v1 truyền streaming trực tiếp từ request sang Google Drive. Server không giữ toàn bộ file trong RAM. Buffer mặc định là 1 MiB và có thể cấu hình trong khoảng 64 KiB đến 8 MiB.
 
@@ -728,7 +728,7 @@ Lỗi JSON có cấu trúc chung:
 | `403 Forbidden` | Origin CORS không được phép hoặc file không thuộc vùng quản lý |
 | `404 Not Found` | Không tìm thấy file/folder, file đã trong thùng rác hoặc sai nhóm v1 |
 | `409 Conflict` | Trùng tên file hoặc xung đột tên folder/file |
-| `413 Content Too Large` | File vượt 25 MiB hoặc 1 GiB tùy API key |
+| `413 Content Too Large` | File vượt 2 GiB |
 | `415 Unsupported Media Type` | Avatar không phải JPEG, PNG hoặc WEBP hợp lệ |
 | `429 Too Many Requests` | Vượt 120 request/phút/IP với API key thường |
 | `500 Internal Server Error` | Lỗi PostgreSQL, Google Drive hoặc máy chủ |
@@ -788,7 +788,7 @@ GET, POST, DELETE, OPTIONS
 Các request header được phép:
 
 ```text
-Content-Type, X-API-Key
+Content-Type, X-API-Key, Range
 ```
 
 Các header phục vụ stream/range được expose qua CORS gồm `Accept-Ranges`, `Content-Range`, `Content-Length`, `Content-Type` và `Content-Disposition`.
@@ -886,7 +886,7 @@ npm run dev
 
 Sau khi thay đổi mã nguồn hoặc biến môi trường, phải restart tiến trình Node đang chạy. Nếu cổng `3000` vẫn trả cấu trúc cũ, hãy dừng tiến trình cũ bằng `Ctrl+C` trước khi chạy lại.
 
-Với Vercel, cấu hình các biến môi trường cho cả Production và Preview rồi redeploy dự án. Giới hạn request body của nền tảng triển khai có thể thấp hơn giới hạn 25 MiB hoặc 1 GiB của ứng dụng.
+Với Vercel, cấu hình các biến môi trường cho cả Production và Preview rồi redeploy dự án. Giới hạn request body của nền tảng triển khai có thể thấp hơn giới hạn 2 GiB của ứng dụng; cần kiểm tra giới hạn gói triển khai trước khi dùng file lớn.
 
 # Tham chiếu endpoint nhanh
 
