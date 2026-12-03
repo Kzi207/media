@@ -9,6 +9,9 @@
       }
     }
   ],
+  "env": {
+    "VERCEL_SUPPORT_LARGE_REQUEST_BODY": "1"
+  },
   "routes": [
     {
       "src": "/(.*)",

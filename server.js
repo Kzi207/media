@@ -707,7 +707,7 @@ function describe(file, parts) {
         imageUrl,
 
         thumbnailUrl:
-            `https://lh3.googleusercontent.com/d/${encodeURIComponent(file.id)}=w640?authuser=0`,
+            `https://lh3.googleusercontent.com/d/${encodeURIComponent(file.id)}=w2048?authuser=0`,
 
         downloadUrl:
             `/api/download/${encodeURIComponent(file.id)}`,
@@ -735,7 +735,7 @@ function describeItem(file, parts) {
         fileUrl: `/api/files/${encodedId}`,
         downloadUrl: `/api/download/${encodedId}`,
         imageUrl: isImage ? `/api/images/${encodedId}` : null,
-        thumbnailUrl: isImage ? `https://lh3.googleusercontent.com/d/${encodedId}=w640?authuser=0` : null,
+        thumbnailUrl: isImage ? `https://lh3.googleusercontent.com/d/${encodedId}=w2048?authuser=0` : null,
         mimeType: file.mimeType || "application/octet-stream",
         size: file.size,
         isImage,
@@ -1001,7 +1001,7 @@ function describeV1Item(file, storage, location = null, baseUrl = BASE_URL) {
         ...dimensions,
         streamId: file.id,
         streamUrl: `${baseUrl}${storage.streamPath}/${encodedId}`,
-        thumbnailUrl: TYPES.includes(file.mimeType) ? `https://lh3.googleusercontent.com/d/${encodedId}=w640?authuser=0` : null,
+        thumbnailUrl: TYPES.includes(file.mimeType) ? `https://lh3.googleusercontent.com/d/${encodedId}=w2048?authuser=0` : null,
         downloadUrl: `${baseUrl}${storage.downloadPath}?id=${encodedId}`,
         createdTime: file.createdTime || null,
         modifiedTime: file.modifiedTime || null,
@@ -1528,6 +1528,23 @@ for (const storage of Object.values(V1_STORAGE)) {
     registerV1StorageRoutes(storage);
 }
 
+// Compatibility endpoint for existing web clients. The request is still
+// streamed by Busboy, but the storage group is selected from ?group=file|web|
+// minhchung|avatar. For large files, call this endpoint on the media service
+// directly instead of proxying the multipart body through a Vercel Function.
+app.post("/api/media-storage", async (req, res, next) => {
+    try {
+        const group = String(req.query.group || "file").trim().toLowerCase();
+        const storage = V1_STORAGE[group];
+        if (!storage) {
+            throw fail(400, "group phải là minhchung, avatar, file hoặc web");
+        }
+        return await uploadV1Item(req, res, storage);
+    } catch (error) {
+        return next(error);
+    }
+});
+
 app.get("/api", (req, res) => {
 
     res.json({
@@ -1577,6 +1594,8 @@ app.get("/api", (req, res) => {
             "POST /api/v1/web/create?folder=...",
 
             "POST /api/v1/web/upload",
+
+            "POST /api/media-storage?group=file&folder=...",
 
             "GET /api/v1/web/get?id=...",
 

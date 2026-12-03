@@ -192,6 +192,11 @@ Mỗi nhóm có cùng bộ thao tác. Thay `{group}` bằng `minhchung`, `avatar
 
 Upload minh chứng dùng `/api/v1/minhchung/upload`; upload avatar dùng `/api/v1/avatar/upload`; upload file và web lần lượt dùng `/api/v1/file/upload` và `/api/v1/web/upload`.
 
+Frontend cũ có thể tiếp tục dùng `POST /api/media-storage?group=file&folder=website%2Fcontent`.
+Endpoint này nhận multipart với trường `file` và chọn nhóm từ `group`. Khi file lớn hơn 4,5 MB,
+hãy gọi trực tiếp trên domain media (ví dụ `https://media.khanhduy.id.vn/api/media-storage`),
+không proxy request qua Vercel Function.
+
 API `/all` quét đệ quy toàn bộ folder con và mỗi item trả đúng `folderId`, `folderPath` cùng `storagePath`.
 
 ## Tạo thư mục và upload theo folder
@@ -452,6 +457,10 @@ npm start
 `JSON_BODY_LIMIT` chỉ áp dụng cho request JSON (mặc định `100mb`). Upload file phải dùng
 `multipart/form-data` qua các endpoint `/api/v1/.../upload`; cách này stream trực tiếp lên
 Google Drive và vẫn hỗ trợ tối đa 2 GiB cho mỗi file. Không chuyển ảnh lớn thành base64 JSON.
+
+`vercel.json` đã bật `VERCEL_SUPPORT_LARGE_REQUEST_BODY=1` cho giới hạn thử nghiệm 20 MiB của
+Vercel. Tùy chọn này cần Node.js Functions với Fluid Compute và gói Performance 4 GB; nó không
+nâng giới hạn lên 2 GiB. File lớn hơn nên gửi thẳng tới domain media/Render.
 
 ### Upload trả 413
 

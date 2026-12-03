@@ -109,6 +109,16 @@ Upload sử dụng `multipart/form-data`. Các tên trường file được hỗ
 `JSON_BODY_LIMIT` (mặc định `100mb`) chỉ áp dụng cho request JSON như tạo folder. Không gửi
 file lớn dưới dạng base64 JSON; hãy dùng multipart để upload được stream trực tiếp lên Drive.
 
+Khi deploy trên Vercel, `vercel.json` bật tùy chọn thử nghiệm 20 MiB. Tùy chọn này cần Node.js
+Functions, Fluid Compute và gói Performance 4 GB; giới hạn 2 GiB chỉ áp dụng khi request đi
+trực tiếp tới máy chủ media, không đi qua Vercel Function.
+
+### Endpoint tương thích cho frontend cũ
+
+`POST /api/media-storage?group=file&folder=website%2Fcontent` là alias của endpoint upload v1.
+Giá trị `group` có thể là `minhchung`, `avatar`, `file` hoặc `web`; file gửi trong trường
+`file`. Với file lớn, gọi trực tiếp domain media thay vì gửi multipart qua Vercel Function.
+
 - `file`
 - `image`
 - `anh`
