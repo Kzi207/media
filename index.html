@@ -84,8 +84,8 @@ svg{width:100%;height:100%;display:block}
 </div>
 <div id="lb"><img id="big" alt="Ảnh"></div>
 <script>
-// Thử tải ảnh theo thứ tự; đường dẫn D:\ chỉ chạy khi mở file HTML trực tiếp trên máy bạn.
-const CAND = ["cua.jpg", "file:///D:/download/api%20drive/cua.jpg"];
+
+const CAND = ["cua.jpg", "./cua.jpg"];
 const DEF = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 104"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6b"/><stop offset="1" stop-color="#6a4bd8"/></linearGradient></defs><rect width="78" height="104" fill="url(#a)"/><circle cx="52" cy="28" r="10" fill="#fff3b0"/><path d="M0 80Q20 56 40 76T78 66V104H0Z" fill="#2a1b5e"/></svg>');
 const big = document.getElementById('big'), lb = document.getElementById('lb');
 function setP(s){ big.src = s; }
