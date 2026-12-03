@@ -2057,7 +2057,7 @@ app.use("/api", (req, res) => {
 // =====================================
 
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "index..html"));
+    res.sendFile(path.join(__dirname, "index.html"));
 });
 
 app.get(["/docs", "/api-docs.html"], (req, res) => {
