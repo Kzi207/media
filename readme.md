@@ -92,6 +92,7 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 
 CORS_ORIGINS=*
 UPLOAD_STREAM_BUFFER_BYTES=1048576
+JSON_BODY_LIMIT=100mb
 ```
 
 ### Biến môi trường bắt buộc
@@ -448,9 +449,17 @@ Dừng tiến trình Node cũ bằng `Ctrl+C`, sau đó chạy lại:
 npm start
 ```
 
+`JSON_BODY_LIMIT` chỉ áp dụng cho request JSON (mặc định `100mb`). Upload file phải dùng
+`multipart/form-data` qua các endpoint `/api/v1/.../upload`; cách này stream trực tiếp lên
+Google Drive và vẫn hỗ trợ tối đa 2 GiB cho mỗi file. Không chuyển ảnh lớn thành base64 JSON.
+
 ### Upload trả 413
 
 File đã vượt 2 GiB hoặc vượt giới hạn của nền tảng triển khai/proxy/serverless. Cả API key thường và API key quản trị đều có giới hạn ứng dụng 2 GiB mỗi file.
+
+Ảnh JPEG 11,45 MiB như ảnh độ phân giải cao vẫn nằm trong giới hạn ứng dụng. Nếu ảnh này vẫn bị
+413 trên domain production, hãy redeploy phiên bản mới và kiểm tra proxy/Render; nếu request gửi
+dạng JSON thì đổi sang `multipart/form-data`.
 
 ### Trình duyệt báo lỗi CORS
 

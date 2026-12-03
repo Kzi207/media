@@ -106,6 +106,9 @@ MIME type của các nhóm này được lấy từ phần `multipart/form-data`
 
 Upload sử dụng `multipart/form-data`. Các tên trường file được hỗ trợ:
 
+`JSON_BODY_LIMIT` (mặc định `100mb`) chỉ áp dụng cho request JSON như tạo folder. Không gửi
+file lớn dưới dạng base64 JSON; hãy dùng multipart để upload được stream trực tiếp lên Drive.
+
 - `file`
 - `image`
 - `anh`
@@ -861,6 +864,7 @@ GOOGLE_WEB_FOLDER_ID=1fMZSPwlNoQ_Dwovfok1l-HPsI7HjPC8Q
 DATABASE_URL=postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require
 CORS_ORIGINS=https://app.example.com,https://admin.example.com
 UPLOAD_STREAM_BUFFER_BYTES=1048576
+JSON_BODY_LIMIT=100mb
 ```
 
 `PUBLIC_BASE_URL` được dùng để tạo `streamUrl` và `downloadUrl`. Production nên đặt đúng domain HTTPS công khai.
@@ -886,7 +890,7 @@ npm run dev
 
 Sau khi thay đổi mã nguồn hoặc biến môi trường, phải restart tiến trình Node đang chạy. Nếu cổng `3000` vẫn trả cấu trúc cũ, hãy dừng tiến trình cũ bằng `Ctrl+C` trước khi chạy lại.
 
-Với Vercel, cấu hình các biến môi trường cho cả Production và Preview rồi redeploy dự án. Giới hạn request body của nền tảng triển khai có thể thấp hơn giới hạn 2 GiB của ứng dụng; cần kiểm tra giới hạn gói triển khai trước khi dùng file lớn.
+Với Render/Vercel, cấu hình các biến môi trường cho Production rồi redeploy dịch vụ. Giới hạn request body của nền tảng triển khai hoặc proxy có thể thấp hơn giới hạn 2 GiB của ứng dụng; cần kiểm tra giới hạn gói triển khai trước khi dùng file lớn.
 
 # Tham chiếu endpoint nhanh
 
