@@ -17,6 +17,7 @@ API console trên server: `/docs`.
 - Upload theo `folderId` hoặc đường dẫn folder.
 - Lấy metadata theo ID hoặc lấy toàn bộ file trong từng nhóm.
 - Stream nội dung inline và download file.
+- Hỗ trợ HTTP Range, `206 Partial Content` và `HEAD` để tua video.
 - Chuyển file vào thùng rác Google Drive.
 - Xác thực bằng `X-API-Key` hoặc query `apikey`.
 - API key thường và API key quản trị với giới hạn khác nhau.
@@ -184,7 +185,7 @@ Mỗi nhóm có cùng bộ thao tác. Thay `{group}` bằng `minhchung`, `avatar
 | POST | Endpoint upload của nhóm | Upload một file |
 | GET | `/api/v1/{group}/get?id=FILE_ID` | Lấy metadata một file |
 | GET | `/api/v1/get/{group}/all` | Lấy toàn bộ metadata trong nhóm |
-| GET | `/api/v1/{group}/stream/FILE_ID` | Stream công khai, không cần API key |
+| GET/HEAD | `/api/v1/{group}/stream/FILE_ID` | Stream công khai, hỗ trợ tua video |
 | GET | `/api/v1/{group}/download?id=FILE_ID` | Download file |
 | DELETE | `/api/v1/{group}/delete?id=FILE_ID` | Chuyển file vào thùng rác |
 
@@ -319,6 +320,16 @@ Xóa chỉ chuyển file vào thùng rác Google Drive, không xóa vĩnh viễn
 Metadata đầy đủ bao gồm tên, ID, folder, MIME type, kích thước, chiều rộng/cao và tỉ lệ ảnh, link stream/download, thời gian tạo/cập nhật và credit KZI.
 
 `streamUrl` có thể chia sẻ trực tiếp mà không lộ API key. Ai có link đều xem được file; muốn thu hồi link, hãy chuyển file vào thùng rác hoặc ra ngoài cây thư mục của nhóm.
+
+Stream hỗ trợ `Range`, trả `206 Partial Content`, `Accept-Ranges: bytes`, `Content-Range` và `Content-Length`. Có thể dùng trực tiếp với trình phát HTML:
+
+```html
+<video
+  src="https://media.example.com/api/v1/web/stream/GOOGLE_DRIVE_FILE_ID"
+  controls
+  preload="metadata"
+></video>
+```
 
 ## Giới hạn
 

@@ -306,7 +306,7 @@ app.use((req, res, next) => {
     );
     res.setHeader(
         "Access-Control-Expose-Headers",
-        "Content-Type, Content-Length, Content-Disposition, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After"
+        "Content-Type, Content-Length, Content-Disposition, Accept-Ranges, Content-Range, Server-Timing, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After"
     );
     res.setHeader("Access-Control-Max-Age", "86400");
 
@@ -817,51 +817,93 @@ async function managedItem(id) {
 // STREAM ẢNH
 // =====================================
 
-async function streamImage(
-    file,
-    res,
-    download = false
-) {
+function mediaSize(file) {
+    const size = Number(file.size);
+    return Number.isSafeInteger(size) && size >= 0 ? size : null;
+}
 
-    const { data } = await drive.files.get(
+function parseByteRange(value, size) {
+    if (!value) return null;
+    if (size === null || size === 0) return { invalid: true };
 
-        {
-            fileId: file.id,
-            alt: "media"
-        },
+    const match = /^bytes=(\d*)-(\d*)$/.exec(value.trim());
+    if (!match || (!match[1] && !match[2])) return { invalid: true };
 
-        {
-            responseType: "stream"
+    let start;
+    let end;
+    if (!match[1]) {
+        const suffixLength = Number(match[2]);
+        if (!Number.isSafeInteger(suffixLength) || suffixLength <= 0) {
+            return { invalid: true };
         }
-    );
-
-    if (download) {
-
-        res.attachment(file.name);
-
+        start = Math.max(0, size - suffixLength);
+        end = size - 1;
     } else {
-
-        res.setHeader(
-            "Content-Disposition",
-            "inline"
-        );
+        start = Number(match[1]);
+        end = match[2] ? Number(match[2]) : size - 1;
+        if (
+            !Number.isSafeInteger(start) ||
+            !Number.isSafeInteger(end) ||
+            start < 0 ||
+            start >= size ||
+            end < start
+        ) {
+            return { invalid: true };
+        }
+        end = Math.min(end, size - 1);
     }
 
-    res.setHeader(
-        "Content-Type",
-        file.mimeType
+    return { start, end, length: end - start + 1 };
+}
+
+function setMediaHeaders(file, res, download = false) {
+    if (download) {
+        res.attachment(file.name);
+    } else {
+        res.setHeader("Content-Disposition", "inline");
+    }
+    res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
+    res.setHeader("Accept-Ranges", "bytes");
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+}
+
+function headMedia(file, res, download = false) {
+    const size = mediaSize(file);
+    setMediaHeaders(file, res, download);
+    if (size !== null) res.setHeader("Content-Length", String(size));
+    res.status(200).end();
+}
+
+async function streamImage(file, req, res, download = false) {
+    const size = mediaSize(file);
+    const range = parseByteRange(req.get("range"), size);
+    if (range?.invalid) {
+        res.setHeader("Accept-Ranges", "bytes");
+        if (size !== null) res.setHeader("Content-Range", `bytes */${size}`);
+        return res.status(416).end();
+    }
+
+    const requestOptions = { responseType: "stream" };
+    if (range) {
+        requestOptions.headers = {
+            Range: `bytes=${range.start}-${range.end}`
+        };
+    }
+
+    const { data } = await drive.files.get(
+        { fileId: file.id, alt: "media" },
+        requestOptions
     );
 
-    res.setHeader(
-        "Cache-Control",
-        "private, no-store"
-    );
-
-    res.setHeader(
-        "X-Content-Type-Options",
-        "nosniff"
-    );
-
+    setMediaHeaders(file, res, download);
+    if (range) {
+        res.status(206);
+        res.setHeader("Content-Range", `bytes ${range.start}-${range.end}/${size}`);
+        res.setHeader("Content-Length", String(range.length));
+    } else if (size !== null) {
+        res.setHeader("Content-Length", String(size));
+    }
     await pipeline(data, res);
 }
 
@@ -1419,17 +1461,22 @@ function registerV1StorageRoutes(storage) {
 
     app.get(storage.streamPath, async (req, res) => {
         const { file } = await v1ManagedItem(storage, requiredV1Id(req));
-        await streamImage(file, res);
+        await streamImage(file, req, res);
+    });
+
+    app.head(`${storage.streamPath}/:id`, async (req, res) => {
+        const { file } = await v1ManagedItem(storage, requiredV1PathId(req));
+        headMedia(file, res);
     });
 
     app.get(`${storage.streamPath}/:id`, async (req, res) => {
         const { file } = await v1ManagedItem(storage, requiredV1PathId(req));
-        await streamImage(file, res);
+        await streamImage(file, req, res);
     });
 
     app.get(storage.downloadPath, async (req, res) => {
         const { file } = await v1ManagedItem(storage, requiredV1Id(req));
-        await streamImage(file, res, true);
+        await streamImage(file, req, res, true);
     });
 
     app.delete(storage.deletePath, async (req, res) => {
@@ -1884,7 +1931,7 @@ app.get("/api/files/:id/info", async (req, res) => {
 
 app.get("/api/files/:id", async (req, res) => {
     const { file } = await managedItem(req.params.id);
-    await streamImage(file, res);
+    await streamImage(file, req, res);
 });
 
 app.get("/api/images/:id/info", async (req, res) => {
@@ -1909,7 +1956,7 @@ app.get("/api/images/:id", async (req, res) => {
     const { file } =
         await managedFile(req.params.id);
 
-    await streamImage(file, res);
+    await streamImage(file, req, res);
 });
 
 // =====================================
@@ -1921,7 +1968,7 @@ app.get("/api/download/:id", async (req, res) => {
     const { file } =
         await managedItem(req.params.id);
 
-    await streamImage(file, res, true);
+    await streamImage(file, req, res, true);
 });
 
 // =====================================

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bến Tàu Kỷ Niệm</title>
+<style>
+:root{--bg:#e9f6fb;--ink:#4a2a14;--card:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1c24;--ink:#f3dcc4;--card:#1a2b36}}
+:root[data-theme="dark"]{--bg:#0f1c24;--ink:#f3dcc4;--card:#1a2b36}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+h1{margin:6px 0 2px;font-size:clamp(24px,5vw,36px);text-align:center;letter-spacing:.04em}
+.sub{margin:0 0 14px;text-align:center;opacity:.75;font-size:14px}
+svg{width:100%;height:auto;display:block;border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.btns button,.btns label{font:600 14px system-ui,sans-serif;color:#fff;background:#d97a2c;border:0;border-radius:24px;padding:10px 20px;cursor:pointer;box-shadow:0 3px 0 #9a5a30}
+.btns button:active,.btns label:active{transform:translateY(2px);box-shadow:0 1px 0 #9a5a30}
+.btns input{display:none}
+.bob{animation:bob 4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bob{50%{transform:translateY(6px) rotate(.6deg)}}
+#sh{animation:sail 30s linear infinite}
+@keyframes sail{from{transform:translateX(820px)}to{transform:translateX(-520px)}}
+#fr{cursor:pointer;outline:none;transform-box:fill-box;transform-origin:center;transition:transform .3s}#fr:hover,#fr:focus{transform:scale(1.08)}
+.wave{animation:wave 6s linear infinite}
+@keyframes wave{to{transform:translateX(-120px)}}
+.cloud{animation:drift 60s linear infinite alternate}
+@keyframes drift{to{transform:translateX(80px)}}
+.bird{animation:fly 14s linear infinite}
+@keyframes fly{from{transform:translateX(-80px)}to{transform:translateX(1300px)}}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:9;padding:20px}
+#lb.on{display:flex}
+#lb img{max-width:min(92vw,700px);max-height:86vh;border:10px solid #d97a2c;border-radius:12px;background:#fff;box-shadow:0 20px 60px #000}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg viewBox="0 0 1200 700" role="img" aria-label="Bến tàu với tàu du lịch và khung ảnh">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ec"/><stop offset="1" stop-color="#d5f3fb"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5cd6e8"/><stop offset="1" stop-color="#2fb1cf"/></linearGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a52"/><stop offset="1" stop-color="#9a5a30"/></linearGradient>
+<radialGradient id="sun"><stop offset="0" stop-color="#fff6a8"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient>
+<pattern id="dots" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.2" fill="#3b78a0"/></pattern>
+
+</defs>
+
+<rect width="1200" height="360" fill="url(#sky)"/>
+<g id="fr" tabindex="0" role="button" aria-label="Mặt trời"><circle cx="150" cy="95" r="90" fill="url(#sun)"/><circle cx="150" cy="95" r="32" fill="#fff3a0"/><circle cx="150" cy="95" r="44" fill="transparent"/></g>
+<g fill="#fff" opacity=".85"><g class="cloud"><ellipse cx="420" cy="90" rx="60" ry="16"/><ellipse cx="460" cy="76" rx="40" ry="16"/></g><g class="cloud"><ellipse cx="900" cy="60" rx="70" ry="15"/><ellipse cx="940" cy="47" rx="38" ry="14"/></g></g>
+<g class="bird" fill="none" stroke="#3d6b80" stroke-width="2" stroke-linecap="round"><path d="M0 130q8-9 16 0q8-9 16 0"/><path d="M50 150q6-7 12 0q6-7 12 0"/></g>
+
+<path d="M0 300Q180 270 380 300L420 345H0Z" fill="#5b9a45"/><path d="M1200 300Q1020 270 820 300L780 345H1200Z" fill="#5b9a45"/>
+<path d="M0 318H400L430 360H0Z" fill="#b8763f"/><path d="M1200 318H800L770 360H1200Z" fill="#b8763f"/>
+
+<rect y="355" width="1200" height="345" fill="url(#sea)"/>
+<g class="wave" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"><path d="M0 560q30-10 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0"/><path d="M-40 620q30-10 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0"/></g>
+
+<rect x="470" y="318" width="260" height="42" rx="4" fill="url(#wood)"/><rect x="455" y="355" width="290" height="10" rx="4" fill="#5e3419"/>
+<path d="M520 360H680L735 455H465Z" fill="url(#wood)"/>
+<path d="M510 380H690M498 400H702M486 420H714M474 440H726" stroke="#6e3f1e" stroke-width="2.5" opacity=".7"/>
+<g fill="#7a4421"><rect x="415" y="330" width="18" height="48" rx="8"/><rect x="767" y="330" width="18" height="48" rx="8"/><rect x="540" y="355" width="16" height="42" rx="8"/><rect x="644" y="355" width="16" height="42" rx="8"/></g>
+
+<path d="M505 322V222M695 322V222" stroke="#6a3a1c" stroke-width="9" stroke-linecap="round"/>
+<path d="M470 190H730L748 220H452Z" fill="#fde9c4"/>
+<g fill="#e85c4a"><path d="M470 190H505L498 220H452Z"/><path d="M540 190H575L572 220H536Z"/><path d="M610 190H645L646 220H610Z"/><path d="M680 190H715L722 220H682Z"/></g>
+
+
+<g id="sh"><g class="bob" transform="translate(0 10)">
+<path d="M20 440H440L410 500H85Z" fill="#fff"/><path d="M20 440H440L436 450H24Z" fill="#e4eef5"/>
+<rect x="110" y="455" width="295" height="26" fill="url(#dots)"/>
+<path d="M70 440L105 385H420L440 440Z" fill="#f7fbfd"/><path d="M135 385L165 350H400L420 385Z" fill="#fff"/><rect x="210" y="326" width="150" height="24" rx="4" fill="#e4eef5"/><rect x="290" y="296" width="26" height="30" rx="3" fill="#d9645a"/>
+<g fill="#5b86a6"><rect x="125" y="396" width="285" height="8" rx="4"/><rect x="150" y="372" width="240" height="8" rx="4"/><rect x="185" y="358" width="200" height="7" rx="3.5"/><rect x="225" y="334" width="120" height="7" rx="3.5"/></g>
+<g fill="#e8c96a"><rect x="100" y="418" width="26" height="9" rx="4"/><rect x="134" y="418" width="26" height="9" rx="4"/><rect x="168" y="418" width="26" height="9" rx="4"/><rect x="310" y="418" width="26" height="9" rx="4"/><rect x="344" y="418" width="26" height="9" rx="4"/><rect x="378" y="418" width="26" height="9" rx="4"/></g>
+<g transform="translate(250 468)"><circle r="16" fill="#fff" stroke="#1c5f9c" stroke-width="3"/><text y="7" text-anchor="middle" font-size="22" font-weight="800" font-style="italic" fill="#1c5f9c" font-family="Georgia,serif">K</text></g>
+</g></g>
+
+
+</svg>
+</div>
+<div id="lb"><img id="big" alt="Ảnh"></div>
+<script>
+// Thử tải ảnh theo thứ tự; đường dẫn D:\ chỉ chạy khi mở file HTML trực tiếp trên máy bạn.
+const CAND = ["cua.jpg", "file:///D:/download/api%20drive/cua.jpg"];
+const DEF = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 78 104"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a6b"/><stop offset="1" stop-color="#6a4bd8"/></linearGradient></defs><rect width="78" height="104" fill="url(#a)"/><circle cx="52" cy="28" r="10" fill="#fff3b0"/><path d="M0 80Q20 56 40 76T78 66V104H0Z" fill="#2a1b5e"/></svg>');
+const big = document.getElementById('big'), lb = document.getElementById('lb');
+function setP(s){ big.src = s; }
+setP(DEF);
+let sv = null; try { sv = localStorage.getItem('photo'); } catch(e){}
+if (sv) setP(sv); else (function t(i){ if(i >= CAND.length) return; const im = new Image(); im.onload = () => setP(CAND[i]); im.onerror = () => t(i+1); im.src = CAND[i]; })(0);
+
+const fileEl = document.getElementById('file'); if (fileEl) fileEl.addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image(), u = URL.createObjectURL(f);
+  img.onload = () => {
+    const s = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = img.width * s; c.height = img.height * s;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const d = c.toDataURL('image/jpeg', .85); setP(d);
+    try { localStorage.setItem('photo', d); } catch(e){}
+    URL.revokeObjectURL(u);
+  };
+  img.src = u;
+});
+const fr = document.getElementById('fr');
+fr.addEventListener('click', () => lb.classList.add('on'));
+fr.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' ') lb.classList.add('on'); });
+lb.addEventListener('click', () => lb.classList.remove('on'));
+addEventListener('keydown', e => { if(e.key === 'Escape') lb.classList.remove('on'); });
+const sh = document.getElementById('sh');
+
+</script>
+</body>
+</html>

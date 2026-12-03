@@ -494,6 +494,24 @@ Các endpoint trên không yêu cầu `apikey`. ID Google Drive đủ dài và k
 
 Endpoint cũ `/api/v1/{group}/stream?id=FILE_ID` vẫn được giữ để tương thích và vẫn yêu cầu API key.
 
+Stream hỗ trợ HTTP byte-range để tua video, resume audio và đọc từng phần của file lớn:
+
+```http
+Range: bytes=1048576-2097151
+```
+
+Phản hồi thành công cho một đoạn dữ liệu:
+
+```http
+HTTP/1.1 206 Partial Content
+Accept-Ranges: bytes
+Content-Range: bytes 1048576-2097151/FILE_SIZE
+Content-Length: 1048576
+Content-Type: video/mp4
+```
+
+Range không hợp lệ hoặc bắt đầu sau cuối file trả `416 Range Not Satisfiable` và `Content-Range: bytes */FILE_SIZE`. Request `HEAD` trả MIME type, `Accept-Ranges` và tổng `Content-Length` mà không tải nội dung file.
+
 Endpoint trả dữ liệu nhị phân với MIME type gốc và:
 
 ```http
@@ -510,6 +528,19 @@ Ví dụ hiển thị ảnh:
   alt="Avatar"
 >
 ```
+
+Ví dụ phát và tua video:
+
+```html
+<video
+  src="https://media.example.com/api/v1/web/stream/FILE_ID"
+  controls
+  preload="metadata"
+  width="800"
+></video>
+```
+
+Trình duyệt tự gửi các request `Range` khi người xem kéo thanh thời gian; frontend không cần tự chia file thành chunk.
 
 Để thu hồi link stream, chuyển file vào thùng rác hoặc di chuyển file ra ngoài cây thư mục của nhóm. API hiện không tạo token stream có thời hạn riêng.
 
@@ -759,6 +790,8 @@ Các request header được phép:
 ```text
 Content-Type, X-API-Key
 ```
+
+Các header phục vụ stream/range được expose qua CORS gồm `Accept-Ranges`, `Content-Range`, `Content-Length`, `Content-Type` và `Content-Disposition`.
 
 # Ví dụ client JavaScript hoàn chỉnh
 
