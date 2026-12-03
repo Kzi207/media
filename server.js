@@ -707,7 +707,7 @@ function describe(file, parts) {
         imageUrl,
 
         thumbnailUrl:
-            `https://lh3.googleusercontent.com/d/${encodeURIComponent(file.id)}=w2048?authuser=0`,
+            `https://lh3.googleusercontent.com/d/${encodeURIComponent(file.id)}=w4096?authuser=0`,
 
         downloadUrl:
             `/api/download/${encodeURIComponent(file.id)}`,
@@ -735,7 +735,7 @@ function describeItem(file, parts) {
         fileUrl: `/api/files/${encodedId}`,
         downloadUrl: `/api/download/${encodedId}`,
         imageUrl: isImage ? `/api/images/${encodedId}` : null,
-        thumbnailUrl: isImage ? `https://lh3.googleusercontent.com/d/${encodedId}=w2048?authuser=0` : null,
+        thumbnailUrl: isImage ? `https://lh3.googleusercontent.com/d/${encodedId}=w4096?authuser=0` : null,
         mimeType: file.mimeType || "application/octet-stream",
         size: file.size,
         isImage,
@@ -1001,7 +1001,7 @@ function describeV1Item(file, storage, location = null, baseUrl = BASE_URL) {
         ...dimensions,
         streamId: file.id,
         streamUrl: `${baseUrl}${storage.streamPath}/${encodedId}`,
-        thumbnailUrl: TYPES.includes(file.mimeType) ? `https://lh3.googleusercontent.com/d/${encodedId}=w2048?authuser=0` : null,
+        thumbnailUrl: TYPES.includes(file.mimeType) ? `https://lh3.googleusercontent.com/d/${encodedId}=w4096?authuser=0` : null,
         downloadUrl: `${baseUrl}${storage.downloadPath}?id=${encodedId}`,
         createdTime: file.createdTime || null,
         modifiedTime: file.modifiedTime || null,
