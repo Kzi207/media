@@ -12,15 +12,22 @@
     .examples details{border-top:1px solid var(--line);padding:10px 0}
     .examples summary{cursor:pointer;font-weight:700}
     .examples pre{overflow:auto;margin:12px 0 0;padding:14px;border-radius:9px;background:#07111a;color:#c8d8e7}
+    .examples pre code{padding:0;background:transparent;color:inherit}
+    .endpoint-doc .endpoint-head{cursor:default;flex-wrap:wrap}
+    .endpoint-doc .endpoint-body{display:block}
+    .endpoint-doc table{width:100%;border-collapse:collapse;text-align:left}
+    .endpoint-doc th,.endpoint-doc td{padding:8px;border-bottom:1px solid var(--line)}
+    .endpoint-doc th{color:var(--muted)}
+    .doc-links a{color:var(--blue);margin-right:16px}
     @media(max-width:800px){.settings-grid{grid-template-columns:minmax(0,1fr)}}
   </style>
 </head>
 <body>
 <div class="layout">
-  <aside class="side"><div class="brand">Drive Storage API<small>Tài liệu + API Console</small></div><nav class="nav" id="nav"></nav></aside>
+  <aside class="side"><div class="brand">Drive Storage API<small id="page-label">Tài liệu API</small></div><nav class="nav" id="nav"></nav></aside>
   <main class="main">
-    <section class="hero"><h1>Kiểm thử API<br>ngay trên trình duyệt.</h1><p>Nhập tên miền và X-API-Key, rồi mở từng endpoint để gửi request thật. Khóa chỉ tồn tại trong tab hiện tại.</p></section>
-    <section class="settings">
+    <section class="hero"><h1>Tài liệu Google Drive Storage API</h1><p>Xác thực, tích hợp ứng dụng và tra cứu các endpoint quản lý tệp trên Google Drive.</p><p class="doc-links"><a href="#connection-examples">Ví dụ tích hợp</a><a href="#endpoint-reference">Danh mục endpoint</a></p></section>
+    <section class="settings" hidden>
       <div class="settings-grid">
         <div class="field"><label>Tên miền / Base URL</label><input id="baseUrl" placeholder="localhost:3000" spellcheck="false"></div>
         <div class="field auth-key"><label>X-API-Key</label><input id="apiKey" type="password" placeholder="Nhập khóa" autocomplete="off"></div>
@@ -34,21 +41,21 @@
     </section>
     <h2 class="section-title" id="connection-examples">Kết nối API từ ứng dụng</h2>
     <section class="intro examples" aria-labelledby="connection-examples">
-      <p>Các ví dụ gọi <code>GET /api/health</code> để kiểm tra kết nối tới Google Drive. Thay <code>YOUR_API_KEY</code> bằng khóa của bạn và đổi <code>http://localhost:3000</code> nếu API chạy trên máy chủ khác.</p>
-      <p><code>200</code> cho biết kết nối thành công. Nếu nhận <code>401</code>, hãy kiểm tra header <code>X-API-Key</code>.</p>
+      <p>Các ví dụ gọi <code>GET /api/v1/get/web/all</code> để lấy danh sách tệp web. Thay <code>YOUR_API_KEY</code> bằng khóa của bạn và đổi <code>http://localhost:3000</code> nếu API chạy trên máy chủ khác.</p>
+      <p>Phản hồi <code>200 OK</code> chứa số lượng tệp trong <code>count</code> và danh sách trong <code>items</code>. Nếu nhận <code>401</code>, hãy kiểm tra header <code>X-API-Key</code>.</p>
       <details open>
         <summary>Node.js 18+</summary>
-        <pre>const response = await fetch('http://localhost:3000/api/health', {
+        <pre>const response = await fetch('http://localhost:3000/api/v1/get/web/all', {
   headers: { 'X-API-Key': 'YOUR_API_KEY' },
 });
 if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);
 console.log(await response.json());</pre>
-        <p class="hint">Lưu mã vào <code>health.mjs</code>, rồi chạy <code>node health.mjs</code>.</p>
+        <p class="hint">Lưu mã vào <code>list-web.mjs</code>, rồi chạy <code>node list-web.mjs</code>.</p>
       </details>
       <details>
         <summary>PHP với extension cURL</summary>
         <pre>&lt;?php
-$ch = curl_init('http://localhost:3000/api/health');
+$ch = curl_init('http://localhost:3000/api/v1/get/web/all');
 curl_setopt_array($ch, [
     CURLOPT_HTTPHEADER =&gt; ['X-API-Key: YOUR_API_KEY'],
     CURLOPT_RETURNTRANSFER =&gt; true,
@@ -63,7 +70,7 @@ if ($status !== 200) {
     throw new RuntimeException("HTTP $status: $body");
 }
 echo $body, PHP_EOL;</pre>
-        <p class="hint">Lưu mã vào <code>health.php</code>, rồi chạy <code>php health.php</code>.</p>
+        <p class="hint">Lưu mã vào <code>list-web.php</code>, rồi chạy <code>php list-web.php</code>.</p>
       </details>
       <details>
         <summary>Python 3</summary>
@@ -71,22 +78,24 @@ echo $body, PHP_EOL;</pre>
 from urllib.request import Request, urlopen
 
 request = Request(
-    "http://localhost:3000/api/health",
+    "http://localhost:3000/api/v1/get/web/all",
     headers={"X-API-Key": "YOUR_API_KEY"},
 )
 with urlopen(request, timeout=20) as response:
     print(json.load(response))</pre>
-        <p class="hint">Lưu mã vào <code>health.py</code>, rồi chạy <code>python health.py</code>.</p>
+        <p class="hint">Lưu mã vào <code>list-web.py</code>, rồi chạy <code>python list-web.py</code>.</p>
       </details>
       <details>
         <summary>cURL trên Windows PowerShell</summary>
-        <p>Kiểm tra kết nối.</p>
-        <pre>curl.exe -i -H "X-API-Key: YOUR_API_KEY" "http://localhost:3000/api/health"</pre>
+        <p>Liệt kê tệp web.</p>
+        <pre>curl.exe -i -H "X-API-Key: YOUR_API_KEY" "http://localhost:3000/api/v1/get/web/all"</pre>
         <p>Gửi tệp từ đường dẫn trên máy chạy lệnh. Dấu <code>@</code> yêu cầu cURL đọc tệp để gửi dưới dạng multipart.</p>
         <pre>curl.exe -H "X-API-Key: YOUR_API_KEY" -F "file=@D:\download\image.jpeg" "http://localhost:3000/api/v1/web/upload"</pre>
+        <p>Khi upload thành công, API trả <code>201 Created</code> cùng <code>id</code>, <code>streamUrl</code> và <code>downloadUrl</code>.</p>
       </details>
     </section>
-    <h2 class="section-title">Endpoints</h2>
+    <h2 class="section-title" id="endpoint-reference">Danh mục endpoint</h2>
+    <p>Ví dụ Node.js dùng Node.js 18+ và lưu dưới dạng <code>.mjs</code>. Ví dụ PHP cần extension cURL. Với Python, cài thư viện bằng <code>python -m pip install requests</code>.</p>
     <div id="endpoints"></div>
   </main>
 </div><div class="toast" id="toast"></div>
@@ -123,16 +132,143 @@ const apiList=[
  {id:'upload',method:'POST',path:'/api/upload',title:'Upload tệp',desc:'Upload mọi loại tệp, tối đa 2 GiB/file. Tự tạo thư mục đích; không cho phép trùng tên trong cùng thư mục.',body:'form',fields:[['folder','Thư mục đích','text','documents'],['file','Tệp (tối đa 2 GiB)','file','']]},
  {id:'gallery',method:'GET',path:'/api/gallery',title:'Danh sách ảnh',desc:'Liệt kê ảnh trong một thư mục hoặc đệ quy toàn bộ thư mục.',fields:[['folder','Thư mục','text',''],['all','Liệt kê tất cả','select','false']]},
  {id:'file-info',method:'GET',path:'/api/files/:id/info',title:'Metadata tệp',desc:'Lấy metadata của mọi loại tệp theo Google Drive ID.',fields:[['id','File ID','text','']]},
- {id:'file-stream',method:'GET',path:'/api/files/:id',title:'Mở nội dung tệp',desc:'Stream nội dung tệp trực tiếp; ảnh sẽ được hiển thị trong phần kết quả.',binary:true,fields:[['id','File ID','text','']]},
+ {id:'file-stream',method:'GET',path:'/api/files/:id',title:'Mở nội dung tệp',desc:'Trả nội dung tệp trực tiếp với Content-Type tương ứng.',binary:true,fields:[['id','File ID','text','']]},
  {id:'image-info',method:'GET',path:'/api/images/:id/info',title:'Metadata ảnh',desc:'Lấy metadata ảnh theo Google Drive ID.',fields:[['id','Image ID','text','']]},
- {id:'image-stream',method:'GET',path:'/api/images/:id',title:'Mở ảnh',desc:'Stream ảnh theo ID và hiển thị bản xem trước.',binary:true,fields:[['id','Image ID','text','']]},
+ {id:'image-stream',method:'GET',path:'/api/images/:id',title:'Mở ảnh',desc:'Trả nội dung ảnh theo Google Drive ID.',binary:true,fields:[['id','Image ID','text','']]},
  {id:'download',method:'GET',path:'/api/download/:id',title:'Tải tệp',desc:'Tải tệp về với Content-Disposition attachment.',binary:true,fields:[['id','File ID','text','']]},
  {id:'delete-image',method:'DELETE',path:'/api/images/:id',title:'Xóa ảnh',desc:'Chuyển ảnh vào thùng rác Google Drive. Hành động làm thay đổi dữ liệu.',danger:true,fields:[['id','Image ID','text','']]},
  {id:'delete-file',method:'DELETE',path:'/api/files/:id',title:'Xóa tệp',desc:'Chuyển tệp vào thùng rác Google Drive. Hành động làm thay đổi dữ liệu.',danger:true,fields:[['id','File ID','text','']]}
 ];
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function requestExamples(endpoint, publicStream) {
+  const query = new URLSearchParams();
+  const body = {};
+  let path = endpoint.path;
+  let fileField;
+  for (const [name, , type, example] of endpoint.fields || []) {
+    if (path.includes(`:${name}`)) path = path.replace(`:${name}`, 'YOUR_FILE_ID');
+    else if (name === 'id') query.set(name, 'YOUR_FILE_ID');
+    else if (type === 'file') fileField = name;
+    else if (example && endpoint.body && !endpoint.queryFields?.includes(name)) body[name] = example;
+  }
+
+  const url = 'http://localhost:3000' + path + (query.size ? '?' + query : '');
+  const headers = {};
+  if (!publicStream) headers['X-API-Key'] = 'YOUR_API_KEY';
+  if (endpoint.accept) headers.Accept = endpoint.accept;
+  if (endpoint.body === 'json') headers['Content-Type'] = 'application/json';
+
+  const quote = JSON.stringify;
+  const json = quote(body);
+  const phpString = value => "'" + value.replace(/['\\]/g, "\\$&") + "'";
+  const lines = (...parts) => parts.flat().filter(Boolean).join('\n');
+  const headerLines = Object.entries(headers);
+  const hasHeaders = headerLines.length > 0;
+
+  const node = lines(
+    fileField && "import { readFile } from 'node:fs/promises';",
+    endpoint.binary && "import { createWriteStream } from 'node:fs';\nimport { Readable } from 'node:stream';\nimport { pipeline } from 'node:stream/promises';",
+    fileField && 'const form = new FormData();',
+    fileField && Object.entries(body).map(([name, value]) => `form.append(${quote(name)}, ${quote(value)});`),
+    fileField && `form.append(${quote(fileField)}, new Blob([await readFile('image.jpeg')], { type: 'image/jpeg' }), 'image.jpeg');`,
+    `const response = await fetch(${quote(url)}, {`,
+    `  method: ${quote(endpoint.method)},`,
+    hasHeaders && `  headers: ${quote(headers)},`,
+    fileField && '  body: form,',
+    endpoint.body === 'json' && `  body: JSON.stringify(${json}),`,
+    '});',
+    'if (!response.ok) throw new Error(`HTTP ${response.status}: ${await response.text()}`);',
+    endpoint.binary ? "await pipeline(Readable.fromWeb(response.body), createWriteStream('output.bin'));" : 'console.log(await response.json());'
+  );
+
+  const php = lines(
+    '<?php',
+    `$ch = curl_init(${phpString(url)});`,
+    'curl_setopt_array($ch, [',
+    `    CURLOPT_CUSTOMREQUEST => ${phpString(endpoint.method)},`,
+    '    CURLOPT_RETURNTRANSFER => true,',
+    hasHeaders && `    CURLOPT_HTTPHEADER => [${headerLines.map(([key, value]) => phpString(key + ': ' + value)).join(', ')}],`,
+    endpoint.body === 'json' && `    CURLOPT_POSTFIELDS => ${phpString(json)},`,
+    fileField && '    CURLOPT_POSTFIELDS => [',
+    fileField && Object.entries(body).map(([name, value]) => `        ${phpString(name)} => ${phpString(value)},`),
+    fileField && `        ${phpString(fileField)} => new CURLFile('image.jpeg', 'image/jpeg'),`,
+    fileField && '    ],',
+    ']);',
+    '$result = curl_exec($ch);',
+    'if ($result === false) throw new RuntimeException(curl_error($ch));',
+    '$status = curl_getinfo($ch, CURLINFO_HTTP_CODE);',
+    'if ($status >= 400) throw new RuntimeException("HTTP $status: $result");',
+    endpoint.binary ? "file_put_contents('output.bin', $result);" : 'echo $result, PHP_EOL;'
+  );
+
+  const pythonRequest = lines(
+    'response = requests.request(',
+    `    ${quote(endpoint.method)}, ${quote(url)},`,
+    hasHeaders && `    headers=${quote(headers)},`,
+    endpoint.body === 'json' && `    json=${json},`,
+    fileField && Object.keys(body).length > 0 && `    data=${json},`,
+    fileField && `    files={${quote(fileField)}: ("image.jpeg", upload, "image/jpeg")},`,
+    endpoint.binary && '    stream=True,',
+    '    timeout=60,',
+    ')'
+  );
+  const python = lines(
+    'import requests',
+    fileField && 'with open("image.jpeg", "rb") as upload:',
+    fileField ? pythonRequest.split('\n').map(line => '    ' + line) : pythonRequest,
+    'response.raise_for_status()',
+    endpoint.binary ? [
+      'with open("output.bin", "wb") as output:',
+      '    for chunk in response.iter_content(chunk_size=65536):',
+      '        output.write(chunk)',
+    ] : 'print(response.json())'
+  );
+
+  return [['Node.js', node], ['PHP', php], ['Python', python]];
+}
+
+function referenceCard(endpoint) {
+  const rows = (endpoint.fields || []).map(([name, label, type, example]) => {
+    let location = 'Query';
+    if (endpoint.path.includes(`:${name}`)) location = 'Đường dẫn';
+    else if (endpoint.body && !endpoint.queryFields?.includes(name)) {
+      location = endpoint.body === 'json' ? 'JSON' : 'Multipart';
+    }
+    const valueType = { text: 'string', select: 'boolean', file: 'tệp' }[type];
+    const sample = example ? ` · Ví dụ <code>${esc(example)}</code>` : '';
+    return `<tr><td><code>${esc(name)}</code></td><td>${location}</td><td>${valueType}</td><td>${esc(label)}${sample}</td></tr>`;
+  }).join('');
+  const format = { json: 'application/json', form: 'multipart/form-data' }[endpoint.body];
+  const publicStream = endpoint.path.startsWith('/api/v1/') && endpoint.path.endsWith('/stream/:id');
+  const auth = publicStream ? 'Truy cập công khai' : 'Yêu cầu X-API-Key';
+  const examples = requestExamples(endpoint, publicStream).map(([language, code]) =>
+    `<details><summary>${language}</summary><pre><code>${esc(code)}</code></pre></details>`
+  ).join('');
+  const responseType = endpoint.binary ? 'nội dung tệp' : 'JSON';
+  return `<article class="endpoint endpoint-doc" id="${endpoint.id}">
+    <header class="endpoint-head"><span class="method ${endpoint.method}">${endpoint.method}</span>
+      <code class="path">${esc(endpoint.path)}</code><h3>${esc(endpoint.title)}</h3></header>
+    <div class="endpoint-body">
+      <p class="description">${esc(endpoint.desc)}</p>
+      <p>${auth} · Phản hồi ${responseType}${format ? ` · Body <code>${format}</code>` : ''}</p>
+      ${rows ? `<table><thead><tr><th>Tham số</th><th>Vị trí</th><th>Kiểu</th><th>Mô tả</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      <div class="examples"><h4>Mã gọi API mẫu</h4>${examples}</div>
+    </div></article>`;
+}
+
+const isConsole = ['/docs', '/api-docs.html'].includes(location.pathname.toLowerCase().replace(/\/$/, ''));
+if (isConsole) {
+  $('#page-label').textContent = 'API Console';
+  $('.hero h1').textContent = 'Kiểm thử API trên trình duyệt';
+  $('.hero p').textContent = 'Nhập Base URL và X-API-Key, rồi mở endpoint để gửi request.';
+  $('.settings').hidden = false;
+}
 function fieldHtml(f){const [name,label,type,value]=f;if(type==='select')return `<div class="field"><label>${label}</label><select name="${name}"><option value="false">Không</option><option value="true">Có</option></select></div>`;return `<div class="field${type==='file'?' wide':''}"><label>${label}</label><input name="${name}" type="${type}" value="${esc(value)}" ${type==='file'?'':'spellcheck="false"'}></div>`}
 $('#nav').innerHTML=apiList.map(a=>`<a href="#${a.id}"><i class="dot ${a.method}" style="background:var(--${a.method==='GET'?'blue':a.method==='POST'?'green':'red'})"></i>${a.title}</a>`).join('');
+if (!isConsole) {
+  $('#endpoints').innerHTML = apiList.map(referenceCard).join('');
+} else {
 $('#endpoints').innerHTML=apiList.map((a,i)=>`<article class="endpoint ${a.danger?'danger':''}" id="${a.id}"><div class="endpoint-head"><span class="method ${a.method}">${a.method}</span><span class="path">${a.path}</span><h3>${a.title}</h3><span class="chev">⌄</span></div><div class="endpoint-body"><p class="description">${a.desc}</p><div class="params">${(a.fields||[]).map(fieldHtml).join('')}</div><div class="actions"><button class="send">Gửi request</button><button class="curl">Sao chép cURL</button><span class="meta"></span></div><div class="result"><div class="result-bar"><span class="status"></span><span class="timing"></span><span class="ctype"></span></div><img class="preview" alt="API response preview"><pre></pre></div></div></article>`).join('');
 document.querySelectorAll('.endpoint-head').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('open'));
 function normalizedBase(){let s=$('#baseUrl').value.trim().replace(/\/$/,'');if(!/^https?:\/\//i.test(s))s=(s.startsWith('localhost')||/^127\./.test(s)?'http://':'https://')+s;return s}
@@ -145,6 +281,7 @@ document.querySelectorAll('.endpoint').forEach((card,i)=>{const a=apiList[i];car
 const localPreview=['5500','5501'].includes(location.port);const defaultApiBase=localPreview?'http://127.0.0.1:3000':location.origin;const saved=sessionStorage.getItem('apiDocsBase');$('#baseUrl').value=(!saved||localPreview&&saved===location.origin)?defaultApiBase:saved;$('#baseUrl').oninput=()=>sessionStorage.setItem('apiDocsBase',$('#baseUrl').value);
 $('#toggleKey').onclick=()=>{const input=$('#apiKey'),show=input.type==='password';input.type=show?'text':'password';$('#toggleKey').textContent=show?'Ẩn API key':'Hiện API key'};
 $('#testConnection').onclick=async()=>{const status=$('#connectionStatus'),button=$('#testConnection'),url=normalizedBase()+'/api/health',headers=authHeaders();button.disabled=true;status.className='connection-status';status.textContent='Đang kết nối…';try{const response=await fetch(url,{headers}),data=await response.json().catch(()=>null);if(!response.ok)throw Error(data?.error||`${response.status} ${response.statusText}`);status.className='connection-status ok';status.textContent=`Đã kết nối: ${data.folderName||'Google Drive'} (${response.status})`}catch(error){status.className='connection-status bad';status.textContent=`Không kết nối được ${url}: ${error.message}`}finally{button.disabled=false}};
+}
 </script>
 </body>
 </html>
