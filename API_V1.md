@@ -163,6 +163,11 @@ Upload thành công, lấy metadata theo ID và mỗi phần tử của API lấ
 | `height` | number hoặc null | Chiều cao ảnh theo pixel |
 | `aspectRatio` | string hoặc null | Tỉ lệ rút gọn, ví dụ `16:9` |
 | `aspectRatioValue` | number hoặc null | Giá trị `width / height`, làm tròn bốn chữ số |
+| `ai` | boolean hoặc null | `true` khi phát hiện dấu hiệu AI; `false` khi đã quét nhưng không phát hiện; `null` khi chưa kiểm tra |
+| `aiKnown` | boolean | Cho biết giá trị `ai` đã được kiểm tra hay chưa |
+| `aiStatus` | string | `indicated`, `not_detected`, `not_checked` hoặc `not_applicable` |
+| `aiSource` | string hoặc null | Nguồn dấu hiệu: `C2PA`, `C2PA/IPTC`, `metadata`, `software` |
+| `aiEvidence` | string hoặc null | Chuỗi metadata đã phát hiện |
 | `streamId` | string | ID duy nhất dùng trong URL stream công khai |
 | `streamUrl` | string | URL stream công khai, không chứa API key |
 | `downloadUrl` | string | URL download không nhúng key; request vẫn phải xác thực |
@@ -172,6 +177,9 @@ Upload thành công, lấy metadata theo ID và mỗi phần tử của API lấ
 | `credit` | string | Giá trị credit `KZI` |
 
 `width`, `height` và tỉ lệ có thể là `null` đối với file không phải ảnh hoặc khi Google Drive chưa hoàn tất xử lý metadata ảnh.
+
+Trường `ai` chỉ phát hiện khai báo C2PA/IPTC/XMP hoặc tên phần mềm AI trong metadata. `ai: false`
+không chứng minh chắc chắn ảnh không qua AI nếu metadata đã bị xóa.
 
 Ví dụ metadata:
 

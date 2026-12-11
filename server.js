@@ -124,7 +124,7 @@ const STREAM_HIGH_WATER_MARK = Math.min(
 
 const FILE_FIELDS =
     "id,name,mimeType,size,parents,trashed," +
-    "createdTime,modifiedTime,webViewLink,imageMediaMetadata(width,height)";
+    "createdTime,modifiedTime,webViewLink,appProperties,imageMediaMetadata(width,height)";
 
 let rootId;
 
@@ -653,6 +653,93 @@ function detectMime(buffer) {
     return null;
 }
 
+// C2PA/IPTC/XMP often stores the declared digital source as readable text in
+// the image container. This lightweight scanner works while the upload is
+// streamed, so it does not buffer or modify large files. It is an indication,
+// not a forensic proof: stripped metadata cannot be detected here.
+const AI_METADATA_MARKERS = [
+    ["compositewithtrainedalgorithmicmedia", "C2PA"],
+    ["compositedwithtrainedalgorithmicmedia", "C2PA"],
+    ["trainedalgorithmicmedia", "C2PA"],
+    ["algorithmicmedia", "C2PA/IPTC"],
+    ["generativeai", "metadata"],
+    ["generatedbyai", "metadata"],
+    ["aigenerated", "metadata"],
+    ["midjourney", "software"],
+    ["stablediffusion", "software"],
+    ["comfyui", "software"],
+    ["adobefirefly", "software"],
+    ["generativefill", "software"]
+];
+
+function createAiMetadataScanner() {
+    let carry = "";
+    let marker = null;
+    return {
+        observe(chunk) {
+            if (marker || !chunk?.length) return;
+            const text = carry + Buffer.from(chunk).toString("latin1").toLowerCase();
+            const found = AI_METADATA_MARKERS.find(([value]) => text.includes(value));
+            if (found) marker = { value: found[0], source: found[1] };
+            carry = text.slice(-512);
+        },
+        result() {
+            return marker
+                ? {
+                    ai: true,
+                    aiStatus: "indicated",
+                    aiSource: marker.source,
+                    aiEvidence: marker.value
+                }
+                : {
+                    ai: false,
+                    aiStatus: "not_detected",
+                    aiSource: null,
+                    aiEvidence: null
+                };
+        }
+    };
+}
+
+function aiMetadata(file, detection = null) {
+    const properties = file?.appProperties || {};
+    const storedAi = properties.ai;
+    const hasStoredResult = storedAi === "true" || storedAi === "false";
+    const hasDetection = Boolean(detection && typeof detection.ai === "boolean");
+    const status = properties.aiStatus || detection?.aiStatus || "not_checked";
+    return {
+        ai: hasStoredResult || hasDetection
+            ? storedAi === "true" || (storedAi == null && detection?.ai === true)
+            : null,
+        aiKnown: hasStoredResult || hasDetection,
+        aiStatus: status,
+        aiSource: properties.aiSource || detection?.aiSource || null,
+        aiEvidence: properties.aiEvidence || detection?.aiEvidence || null
+    };
+}
+
+async function persistAiMetadata(file, detection) {
+    if (!file?.id || !detection) return file;
+    try {
+        const { data } = await drive.files.update({
+            fileId: file.id,
+            requestBody: {
+                appProperties: {
+                    ai: String(Boolean(detection.ai)),
+                    aiStatus: detection.aiStatus,
+                    aiSource: detection.aiSource || "",
+                    aiEvidence: detection.aiEvidence || ""
+                }
+            },
+            fields: FILE_FIELDS
+        });
+        return data || file;
+    } catch (error) {
+        console.error("Không thể lưu metadata AI:", error.message);
+        return file;
+    }
+}
+
 // =====================================
 // MULTER - HỖ TRỢ TIẾNG VIỆT
 // =====================================
@@ -731,6 +818,8 @@ function describe(file, parts) {
 
         size: file.size,
 
+        ...aiMetadata(file),
+
         createdTime: file.createdTime,
 
         modifiedTime: file.modifiedTime
@@ -754,6 +843,7 @@ function describeItem(file, parts) {
         mimeType: file.mimeType || "application/octet-stream",
         size: file.size,
         isImage,
+        ...aiMetadata(file),
         createdTime: file.createdTime,
         modifiedTime: file.modifiedTime
     };
@@ -991,7 +1081,7 @@ function sizeLabel(size) {
     return `${value.toFixed(value >= 10 ? 1 : 2)} ${unit}`;
 }
 
-function describeV1Item(file, storage, location = null, baseUrl = BASE_URL) {
+function describeV1Item(file, storage, location = null, baseUrl = BASE_URL, detection = null) {
     const encodedId = encodeURIComponent(file.id);
     const dimensions = imageDimensions(file);
     const folder = location || { id: storage.folderId, parts: [] };
@@ -1014,6 +1104,7 @@ function describeV1Item(file, storage, location = null, baseUrl = BASE_URL) {
         sizeBytes: file.size || null,
         sizeText: sizeLabel(file.size),
         ...dimensions,
+        ...aiMetadata(file, detection),
         streamId: file.id,
         streamUrl: `${baseUrl}${storage.streamPath}/${encodedId}`,
         thumbnailUrl: TYPES.includes(file.mimeType) ? `https://lh3.googleusercontent.com/d/${encodedId}=w4096?authuser=0` : null,
@@ -1225,6 +1316,12 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
             const mimeType = storage.imageOnly
                 ? detectedImageType
                 : (info.mimeType || "application/octet-stream");
+            const shouldScanAi = Boolean(
+                detectedImageType || String(info.mimeType || "").toLowerCase().startsWith("image/")
+            );
+            const aiScanner = shouldScanAi ? createAiMetadataScanner() : null;
+            aiScanner?.observe(prefix);
+            fileStream.on("data", chunk => aiScanner?.observe(chunk));
             driveBody = new PassThrough({ highWaterMark: STREAM_HIGH_WATER_MARK });
             fileStream.once("error", error => driveBody.destroy(error));
 
@@ -1251,7 +1348,11 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
                 throw limitError || fail(413, uploadLimitMessage(req));
             }
 
-            return file;
+            const detection = aiScanner
+                ? aiScanner.result()
+                : { ai: false, aiStatus: "not_applicable", aiSource: null, aiEvidence: null };
+            const storedFile = await persistAiMetadata(file, detection);
+            return { file: storedFile, ai: detection };
         });
     } finally {
         if (!fileStream.readableEnded && !fileStream.destroyed) fileStream.resume();
@@ -1318,12 +1419,13 @@ function receiveV1Stream(req, storage, destination) {
                     );
                 }
 
-                const file = await fileTask;
+                const uploaded = await fileTask;
+                const file = uploaded.file;
                 if (parserError) {
                     await trashQuietly(file.id);
                     throw parserError;
                 }
-                resolve(file);
+                resolve(uploaded);
             } catch (error) {
                 reject(error);
             }
@@ -1339,7 +1441,8 @@ function receiveV1Stream(req, storage, destination) {
 async function uploadV1Item(req, res, storage) {
     const startedAt = Date.now();
     const destination = await v1UploadDestination(req, storage);
-    const file = await receiveV1Stream(req, storage, destination);
+    const uploaded = await receiveV1Stream(req, storage, destination);
+    const file = uploaded.file;
     const driveCompletedAt = Date.now();
 
     await Promise.all([
@@ -1372,7 +1475,7 @@ async function uploadV1Item(req, res, storage) {
             averageMbps,
             bufferBytes: STREAM_HIGH_WATER_MARK
         },
-        ...describeV1Item(file, storage, destination, requestBaseUrl(req))
+        ...describeV1Item(file, storage, destination, requestBaseUrl(req), uploaded.ai)
     });
 }
 
@@ -1823,7 +1926,7 @@ app.post(
 
         // Không cho phép hai tệp trùng đường dẫn
 
-        const file = await locked(
+        let file = await locked(
 
             JSON.stringify([parentId, name]),
 
@@ -1864,6 +1967,13 @@ app.post(
                 return data;
             }
         );
+
+        const legacyScanner = createAiMetadataScanner();
+        legacyScanner.observe(uploadedFile.buffer);
+        const detection = mimeType.startsWith("image/")
+            ? legacyScanner.result()
+            : { ai: false, aiStatus: "not_applicable", aiSource: null, aiEvidence: null };
+        file = await persistAiMetadata(file, detection);
 
         const folderPath = parts.join("/");
         await Promise.all([

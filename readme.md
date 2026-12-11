@@ -199,6 +199,10 @@ không proxy request qua Vercel Function.
 
 API `/all` quét đệ quy toàn bộ folder con và mỗi item trả đúng `folderId`, `folderPath` cùng `storagePath`.
 
+Metadata file ảnh có thêm `ai`, `aiKnown`, `aiStatus`, `aiSource` và `aiEvidence`. Hệ thống quét
+marker C2PA/IPTC/XMP và tên phần mềm AI trong luồng upload. File cũ chưa quét sẽ trả
+`ai: null`, `aiKnown: false`; `ai: false` chỉ có nghĩa là đã quét nhưng không tìm thấy marker.
+
 ## Tạo thư mục và upload theo folder
 
 Tạo một hoặc nhiều cấp thư mục:
