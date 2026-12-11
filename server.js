@@ -168,6 +168,14 @@ const rateBuckets = new Map();
 const RATE_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT = 120;
 const PUBLIC_V1_STREAM_PATH = /^\/api\/v1\/(minhchung|avatar|file|web)\/stream\/[A-Za-z0-9_-]{10,}$/;
+
+function serveApiDocs(req, res) {
+    return res.sendFile(path.join(__dirname, "api-docs.html"));
+}
+
+function wantsApiDocs(req) {
+    return req.accepts(["html", "json"]) !== "json";
+}
 let initializationPromise;
 
 function ensureInitialized() {
@@ -357,6 +365,13 @@ app.use(async (req, res, next) => {
     } else {
         res.setHeader("RateLimit-Limit", "unlimited");
         res.setHeader("RateLimit-Remaining", "unlimited");
+    }
+
+    if (/^\/api\/?$/i.test(req.path) && ["GET", "HEAD"].includes(req.method)) {
+        res.vary("Accept");
+        if (wantsApiDocs(req)) {
+            return serveApiDocs(req, res);
+        }
     }
 
     if (
@@ -2087,9 +2102,7 @@ app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "index.html"));
 });
 
-app.get(["/docs", "/api-docs.html"], (req, res) => {
-    res.sendFile(path.join(__dirname, "api-docs.html"));
-});
+app.get(["/docs", "/api-docs.html"], serveApiDocs);
 
 app.get("/home-image", (req, res) => {
     res.sendFile(path.join(__dirname, "cua.jpg"));
