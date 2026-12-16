@@ -134,7 +134,7 @@ Mỗi request chỉ được gửi một file. Tên file không được rỗng,
 
 Upload v1 truyền streaming trực tiếp từ request sang Google Drive. Server không giữ toàn bộ file trong RAM. Buffer mặc định là 1 MiB và có thể cấu hình trong khoảng 64 KiB đến 8 MiB.
 
-Nếu một file cùng tên đã tồn tại trong đúng folder đích, API trả `409 Conflict`; API không tự ghi đè hoặc đổi tên.
+Nếu tên đã có trong thư mục đích, API giữ nguyên tệp cũ và chọn số nhỏ nhất còn trống, ví dụ `ảnh.jpg`, `ảnh (1).jpg`, `ảnh (2).jpg`. Trường `fileName` trả về tên thực tế đã lưu.
 
 ## Cấu trúc metadata v1
 
@@ -703,7 +703,7 @@ Content-Type: multipart/form-data
 | `file` hoặc `image` | Có | File cần upload |
 | `folder` | Không | Đường dẫn dưới root, ví dụ `documents/2026` |
 
-Endpoint tự tạo folder còn thiếu và từ chối file trùng tên trong cùng folder. Endpoint cũ sử dụng bộ nhớ đệm toàn file; API v1 phù hợp hơn với file lớn.
+Endpoint tự tạo folder còn thiếu và tự đổi tên tệp trùng. Xem tên đã lưu trong `fileName`. Endpoint cũ sử dụng bộ nhớ đệm toàn file. API v1 phù hợp hơn với file lớn.
 
 ## Gallery ảnh
 
@@ -748,7 +748,7 @@ Lỗi JSON có cấu trúc chung:
 | `401 Unauthorized` | Thiếu hoặc sai API key |
 | `403 Forbidden` | Origin CORS không được phép hoặc file không thuộc vùng quản lý |
 | `404 Not Found` | Không tìm thấy file/folder, file đã trong thùng rác hoặc sai nhóm v1 |
-| `409 Conflict` | Trùng tên file hoặc xung đột tên folder/file |
+| `409 Conflict` | Xung đột khi tạo hoặc tìm thư mục |
 | `413 Content Too Large` | File vượt 2 GiB |
 | `415 Unsupported Media Type` | Avatar không phải JPEG, PNG hoặc WEBP hợp lệ |
 | `429 Too Many Requests` | Vượt 120 request/phút/IP với API key thường |

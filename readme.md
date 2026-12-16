@@ -348,7 +348,7 @@ Stream hỗ trợ `Range`, trả `206 Partial Content`, `Accept-Ranges: bytes`, 
 | API key thường | 2 GiB/file | 120 request/phút/IP |
 | API key quản trị | 2 GiB/file | Không giới hạn bởi ứng dụng |
 
-Mỗi request v1 chỉ upload một file. File trùng tên trong cùng folder trả `409 Conflict`; server không tự ghi đè.
+Mỗi request v1 chỉ upload một file. Nếu tên đã có trong thư mục đích, API giữ nguyên tệp cũ và chọn số nhỏ nhất còn trống, ví dụ `ảnh.jpg`, `ảnh (1).jpg`, `ảnh (2).jpg`. Trường `fileName` trả về tên thực tế đã lưu.
 
 Giới hạn của nền tảng triển khai hoặc reverse proxy có thể thấp hơn giới hạn của ứng dụng.
 
@@ -367,7 +367,7 @@ Giới hạn của nền tảng triển khai hoặc reverse proxy có thể th�
 | `401` | Thiếu hoặc sai API key |
 | `403` | Không có quyền hoặc CORS từ chối |
 | `404` | Không tìm thấy file/folder hoặc ID sai nhóm |
-| `409` | Trùng tên file |
+| `409` | Xung đột khi tạo hoặc tìm thư mục |
 | `413` | File vượt giới hạn dung lượng |
 | `415` | Avatar không phải JPEG, PNG hoặc WEBP hợp lệ |
 | `429` | Vượt rate limit |
@@ -478,9 +478,9 @@ dạng JSON thì đổi sang `multipart/form-data`.
 
 Thêm origin frontend vào `CORS_ORIGINS`, phân tách nhiều origin bằng dấu phẩy và restart server.
 
-### Upload trả 409
+### Tải lên báo lỗi nhưng tệp đã có trên Drive
 
-Một file cùng tên đã tồn tại trong folder đích. Đổi tên file trước khi upload lại.
+Nếu API báo lỗi ghi thông tin nhưng trả về `fileId` và `fileName`, tệp đã được lưu trên Drive. Hãy kiểm tra trước khi tải lại để tránh tạo bản sao.
 
 ## Tài liệu
 

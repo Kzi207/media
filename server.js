@@ -462,7 +462,7 @@ function quote(value) {
         "'";
 }
 
-async function listAll(q) {
+async function listAll(q, fields = FILE_FIELDS) {
 
     const files = [];
 
@@ -476,7 +476,7 @@ async function listAll(q) {
             pageSize: 100,
             spaces: "drive",
             fields:
-                `nextPageToken,files(${FILE_FIELDS})`
+                `nextPageToken,files(${fields})`
         });
 
         files.push(...(data.files || []));
@@ -1240,6 +1240,7 @@ function uploadLimitMessage(req) {
 
 function readStreamPrefix(stream, minimumBytes = 12) {
     return new Promise((resolve, reject) => {
+        if (stream.destroyed) return reject(stream.errored || fail(400, "Luồng tải lên bị ngắt"));
         const chunks = [];
         let size = 0;
 
@@ -1286,6 +1287,30 @@ async function trashQuietly(fileId) {
     }
 }
 
+async function withUploadName(parentId, original, create) {
+    const ext = path.extname(original);
+    const stem = original.slice(0, original.length - ext.length);
+    const scope = `${quote(parentId)} in parents and trashed = false`;
+    let name = original;
+    let index = 1;
+    let used;
+    while (true) {
+        // Lock each candidate through creation, including explicitly numbered uploads.
+        const result = await locked(JSON.stringify([parentId, name]), async () => {
+            const matches = await listAll(`${scope} and name = ${quote(name)}`, "id");
+            return matches.length ? null : create(name);
+        });
+        if (result) return result;
+        if (!used) {
+            const siblings = await listAll(`${scope} and name contains ${quote(stem + " (")}`, "name");
+            used = new Set(siblings.map(file => file.name));
+        }
+        do {
+            name = `${stem} (${index++})${ext}`;
+        } while (used.has(name));
+    }
+}
+
 async function uploadV1StreamToDrive(req, fileStream, info, storage, destination) {
     let driveBody;
     let limitError;
@@ -1296,13 +1321,8 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
     fileStream.once("limit", onLimit);
 
     try {
-        const name = safeName(path.win32.basename(info.filename || ""));
-
-        return await locked(JSON.stringify([destination.id, name]), async () => {
-            if (await findChild(destination.id, name)) {
-                throw fail(409, "Tên tệp đã tồn tại trong thư mục. Hãy đổi tên tệp.");
-            }
-
+        const original = safeName(path.win32.basename(info.filename || ""));
+        return await withUploadName(destination.id, original, async name => {
             const prefix = await readStreamPrefix(fileStream);
             if (limitError || fileStream.truncated) {
                 throw limitError || fail(413, uploadLimitMessage(req));
@@ -1397,7 +1417,10 @@ function receiveV1Stream(req, storage, destination) {
             }
 
             fileSeen = true;
+            fileStream.on("error", setParserError);
             fileTask = uploadV1StreamToDrive(req, fileStream, info, storage, destination);
+            // A Drive error can arrive before Busboy finishes draining the request.
+            fileTask.catch(setParserError);
         });
 
         parser.once("filesLimit", () => {
@@ -1445,6 +1468,7 @@ async function uploadV1Item(req, res, storage) {
     const file = uploaded.file;
     const driveCompletedAt = Date.now();
 
+    res.locals.uploadedFile = file;
     await Promise.all([
         saveItemMetadata(
             file,
@@ -1886,9 +1910,7 @@ app.post(
 
     async (req, res) => {
 
-        const uploadedFile =
-            req.files?.file?.[0] ||
-            req.files?.image?.[0];
+        const uploadedFile = Object.values(req.files || {})[0]?.[0];
 
         if (!uploadedFile) {
             throw fail(400, "Chưa gửi tệp trong trường file");
@@ -1924,50 +1946,16 @@ app.post(
             true
         );
 
-        // Không cho phép hai tệp trùng đường dẫn
+        let file = await withUploadName(parentId, name, async finalName => {
+            const { data } = await drive.files.create({
+                requestBody: { name: finalName, parents: [parentId] },
+                media: { mimeType, body: Readable.from(uploadedFile.buffer) },
+                fields: FILE_FIELDS
+            });
+            return data;
+        });
 
-        let file = await locked(
-
-            JSON.stringify([parentId, name]),
-
-            async () => {
-
-                if (
-                    await findChild(parentId, name)
-                ) {
-
-                    throw fail(
-                        409,
-                        "Tên đã tồn tại. Hãy đổi tên tệp."
-                    );
-                }
-
-                const { data } =
-                    await drive.files.create({
-
-                        requestBody: {
-
-                            name,
-
-                            parents: [parentId]
-                        },
-
-                        media: {
-
-                            mimeType,
-
-                            body: Readable.from(
-                                uploadedFile.buffer
-                            )
-                        },
-
-                        fields: FILE_FIELDS
-                    });
-
-                return data;
-            }
-        );
-
+        res.locals.uploadedFile = file;
         const legacyScanner = createAiMetadataScanner();
         legacyScanner.observe(uploadedFile.buffer);
         const detection = mimeType.startsWith("image/")
@@ -2244,6 +2232,39 @@ app.use((req, res) => {
 // XỬ LÝ LỖI TOÀN HỆ THỐNG
 // =====================================
 
+const uploadPaths = new Set([
+    "/api/upload", "/api/media-storage",
+    ...Object.values(V1_STORAGE).flatMap(storage => storage.uploadPaths)
+]);
+
+function uploadError(err, status) {
+    if (err.publicMessage || err.type === "entity.too.large") return null;
+    if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_FILE_SIZE") return null;
+        if (err.code === "LIMIT_FILE_COUNT") return [400, "Mỗi yêu cầu chỉ được tải lên một tệp."];
+        if (err.code === "LIMIT_UNEXPECTED_FILE") return [400, "Dùng trường file, image, anh, ảnh hoặc avatar để gửi tệp."];
+        return [400, "Dữ liệu multipart vượt giới hạn số trường hoặc kích thước trường."];
+    }
+    if (/Unexpected end of (form|file)|Malformed part header|Multipart: Boundary not found/i.test(err.message)) {
+        return [400, "Dữ liệu multipart bị thiếu hoặc sai định dạng. Hãy gửi lại toàn bộ tệp bằng FormData."];
+    }
+    const remote = err.response?.data?.error;
+    const reason = remote?.errors?.[0]?.reason || err.errors?.[0]?.reason;
+    if (reason === "storageQuotaExceeded") return [403, "Google Drive đã hết dung lượng. Hãy giải phóng dung lượng rồi thử lại."];
+    if (status === 429 || ["rateLimitExceeded", "userRateLimitExceeded", "dailyLimitExceeded"].includes(reason)) {
+        return [429, "Đã vượt hạn mức yêu cầu Google Drive. Vui lòng thử lại sau."];
+    }
+    if (remote === "invalid_grant" || status === 401) return [502, "Máy chủ không thể xác thực Google Drive. Quản trị viên cần kiểm tra lại OAuth."];
+    if (status === 403 || err.message?.startsWith("Không có quyền ghi vào thư mục")) {
+        return [403, "Google Drive từ chối tải lên. Hãy kiểm tra quyền ghi của tài khoản kết nối trong thư mục đích."];
+    }
+    if (status === 404) return [404, "Không tìm thấy thư mục đích trên Google Drive hoặc tài khoản kết nối không có quyền truy cập."];
+    if (["ETIMEDOUT", "ECONNRESET", "EAI_AGAIN", "ENOTFOUND"].includes(err.code) || err.response?.status >= 500) {
+        return [503, "Kết nối đến dịch vụ lưu trữ bị gián đoạn. Hãy kiểm tra thư mục đích trước khi thử lại."];
+    }
+    return [status, "Không thể hoàn tất tải lên. Quản trị viên cần kiểm tra nhật ký máy chủ và kết nối Google Drive."];
+}
+
 app.use((err, req, res, next) => {
 
     console.error("ERROR:", err.message);
@@ -2303,6 +2324,17 @@ app.use((err, req, res, next) => {
         429: "Vượt hạn mức API"
     };
 
+    const saved = res.locals.uploadedFile;
+    if (saved) {
+        return res.status(500).json({
+            success: false, fileName: saved.name, fileId: saved.id,
+            error: `Google Drive đã lưu tệp "${saved.name}" nhưng máy chủ chưa hoàn tất ghi thông tin tệp. Hãy kiểm tra trước khi tải lại để tránh tạo bản sao.`
+        });
+    }
+    if (req.method === "POST" && uploadPaths.has(req.path.toLowerCase().replace(/\/$/, ""))) {
+        const detail = uploadError(err, status);
+        if (detail) return res.status(detail[0]).json({ success: false, error: detail[1] });
+    }
     res.status(status).json({
 
         success: false,
