@@ -9,6 +9,7 @@ const crypto = require("node:crypto");
 const https = require("node:https");
 const { Pool } = require("pg");
 const { google } = require("googleapis");
+const sharp = require("sharp");
 const { PassThrough, Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
@@ -1275,6 +1276,57 @@ function readStreamPrefix(stream, minimumBytes = 12) {
     });
 }
 
+function escapeXml(value) {
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&apos;");
+}
+
+function imageDimensions(buffer, mimeType) {
+    if (mimeType === "image/png" && buffer.length >= 24) {
+        return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+    }
+    if (mimeType === "image/webp" && buffer.length >= 30 && buffer.toString("ascii", 12, 16) === "VP8X") {
+        return {
+            width: 1 + buffer.readUIntLE(24, 3),
+            height: 1 + buffer.readUIntLE(27, 3)
+        };
+    }
+    if (mimeType === "image/jpeg") {
+        let offset = 2;
+        while (offset + 9 < buffer.length) {
+            if (buffer[offset] !== 0xff) { offset++; continue; }
+            const marker = buffer[offset + 1];
+            const length = buffer.readUInt16BE(offset + 2);
+            if (length < 2) break;
+            if (marker >= 0xc0 && marker <= 0xc3) {
+                return {
+                    height: buffer.readUInt16BE(offset + 5),
+                    width: buffer.readUInt16BE(offset + 7)
+                };
+            }
+            offset += 2 + length;
+        }
+    }
+    return null;
+}
+
+function createMssvWatermark(mssv, dimensions) {
+    const text = escapeXml(mssv);
+    const width = Math.max(1, Math.min(dimensions?.width || 900, Math.floor((dimensions?.width || 900) * 0.8)));
+    const height = Math.max(1, Math.min(dimensions?.height || 180, Math.floor((dimensions?.height || 180) * 0.2)));
+    const fontSize = Math.max(8, Math.min(72, Math.floor(height * 0.55)));
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
+  <rect x="${Math.floor(width * 0.02)}" y="${Math.floor(height * 0.1)}" width="${Math.floor(width * 0.96)}" height="${Math.floor(height * 0.8)}" rx="${Math.floor(height * 0.12)}" fill="#000" fill-opacity="0.55"/>
+  <text x="${Math.floor(width / 2)}" y="${Math.floor(height / 2 + fontSize * 0.35)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#fff">${text}</text>
+</svg>`;
+    return Buffer.from(svg);
+}
+
 async function trashQuietly(fileId) {
     if (!fileId) return;
     try {
@@ -1311,7 +1363,7 @@ async function withUploadName(parentId, original, create) {
     }
 }
 
-async function uploadV1StreamToDrive(req, fileStream, info, storage, destination) {
+async function uploadV1StreamToDrive(req, fileStream, info, storage, destination, fields = {}) {
     let driveBody;
     let limitError;
     const onLimit = () => {
@@ -1323,7 +1375,7 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
     try {
         const original = safeName(path.win32.basename(info.filename || ""));
         return await withUploadName(destination.id, original, async name => {
-            const prefix = await readStreamPrefix(fileStream);
+            const prefix = await readStreamPrefix(fileStream, 64 * 1024);
             if (limitError || fileStream.truncated) {
                 throw limitError || fail(413, uploadLimitMessage(req));
             }
@@ -1331,6 +1383,15 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
             const detectedImageType = detectMime(prefix);
             if (storage.imageOnly && !detectedImageType) {
                 throw fail(415, "Chỉ chấp nhận ảnh JPEG, PNG hoặc WEBP hợp lệ");
+            }
+
+            const mssv = String(fields.mssv || "").trim();
+            const shouldWatermark = storage.key === "minhchung" && Boolean(detectedImageType);
+            if (shouldWatermark && !mssv) {
+                throw fail(400, "MSSV is required when uploading an evidence image");
+            }
+            if (shouldWatermark && mssv.length > 100) {
+                throw fail(400, "MSSV must not exceed 100 characters");
             }
 
             const mimeType = storage.imageOnly
@@ -1351,9 +1412,22 @@ async function uploadV1StreamToDrive(req, fileStream, info, storage, destination
                 fields: FILE_FIELDS
             });
 
-            if (prefix.length) driveBody.write(prefix);
-            if (fileStream.readableEnded) driveBody.end();
-            else fileStream.pipe(driveBody);
+            if (shouldWatermark) {
+                const watermark = sharp().composite([{
+                    input: createMssvWatermark(mssv, imageDimensions(prefix, detectedImageType)),
+                    gravity: "center"
+                }]);
+                fileStream.once("error", error => watermark.destroy(error));
+                watermark.once("error", error => driveBody.destroy(error));
+                watermark.pipe(driveBody);
+                if (prefix.length) watermark.write(prefix);
+                if (fileStream.readableEnded) watermark.end();
+                else fileStream.pipe(watermark);
+            } else {
+                if (prefix.length) driveBody.write(prefix);
+                if (fileStream.readableEnded) driveBody.end();
+                else fileStream.pipe(driveBody);
+            }
 
             let file;
             try {
@@ -1404,6 +1478,7 @@ function receiveV1Stream(req, storage, destination) {
         let fileSeen = false;
         let fileTask;
         let parserError;
+        const fields = {};
 
         const setParserError = error => {
             if (!parserError) parserError = error;
@@ -1418,9 +1493,13 @@ function receiveV1Stream(req, storage, destination) {
 
             fileSeen = true;
             fileStream.on("error", setParserError);
-            fileTask = uploadV1StreamToDrive(req, fileStream, info, storage, destination);
+            fileTask = uploadV1StreamToDrive(req, fileStream, info, storage, destination, fields);
             // A Drive error can arrive before Busboy finishes draining the request.
             fileTask.catch(setParserError);
+        });
+
+        parser.on("field", (fieldName, value) => {
+            if (fieldName.toLowerCase() === "mssv") fields.mssv = value;
         });
 
         parser.once("filesLimit", () => {
