@@ -1321,7 +1321,6 @@ function createMssvWatermark(mssv, dimensions) {
     const fontSize = Math.max(8, Math.min(72, Math.floor(height * 0.55)));
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-  <rect x="${Math.floor(width * 0.02)}" y="${Math.floor(height * 0.1)}" width="${Math.floor(width * 0.96)}" height="${Math.floor(height * 0.8)}" rx="${Math.floor(height * 0.12)}" fill="#000" fill-opacity="0.55"/>
   <text x="${Math.floor(width / 2)}" y="${Math.floor(height / 2 + fontSize * 0.35)}" text-anchor="middle" font-family="Arial, sans-serif" font-size="${fontSize}" font-weight="700" fill="#fff">${text}</text>
 </svg>`;
     return Buffer.from(svg);

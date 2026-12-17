@@ -303,6 +303,58 @@ Content-Type: multipart/form-data; boundary=...
 
 Body gồm một file trong một trong các trường upload đã nêu ở phần quy ước.
 
+### Upload ảnh minh chứng kèm MSSV
+
+Khi upload ảnh minh chứng, frontend phải gửi thêm một multipart field có tên `MSSV`.
+Server sẽ chèn MSSV vào chính giữa ảnh bằng watermark. Nên thêm field `MSSV` trước field `file` trong `FormData`.
+
+```js
+async function uploadMinhChungImage({ file, mssv, folderId, apiKey }) {
+  if (!(file instanceof File) || !file.type.startsWith("image/")) {
+    throw new Error("Vui lòng chọn file ảnh");
+  }
+  if (!String(mssv).trim()) {
+    throw new Error("MSSV không được để trống");
+  }
+
+  const form = new FormData();
+  form.append("MSSV", String(mssv).trim());
+  form.append("file", file, file.name);
+
+  const query = folderId
+    ? `?folderId=${encodeURIComponent(folderId)}`
+    : "";
+  const response = await fetch(
+    `https://your-api.example.com/api/v1/minhchung/upload${query}`,
+    {
+      method: "POST",
+      headers: { "X-API-Key": apiKey },
+      body: form
+    }
+  );
+
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Upload thất bại");
+  return result;
+}
+
+const result = await uploadMinhChungImage({
+  file: document.querySelector("#evidence-file").files[0],
+  mssv: "22123456",
+  folderId: "GOOGLE_DRIVE_FOLDER_ID",
+  apiKey: "YOUR_API_KEY"
+});
+console.log(result.streamUrl);
+```
+
+Lưu ý:
+
+- Chỉ dùng endpoint `/api/v1/minhchung/upload` cho ảnh minh chứng.
+- Không tự đặt header `Content-Type`; trình duyệt phải tự tạo boundary cho `FormData`.
+- Trường MSSV có thể gửi là `MSSV` hoặc `mssv`, giá trị tối đa 100 ký tự.
+- Nếu ảnh không có MSSV, server trả `400` với thông báo yêu cầu MSSV.
+- Ảnh được lưu trên Drive là ảnh đã chèn MSSV; các file PDF hoặc file không phải ảnh không bị chèn watermark.
+
 Để upload vào thư mục con, thêm một trong hai query parameter:
 
 | Query | Mô tả |
